@@ -1,0 +1,684 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff7a1a">
+<link rel="manifest" href="manifest.json">
+<title>揚げ物の達人</title>
+<style>
+  :root{
+    --bg:#fff4e2; --panel:#ffffff; --panel2:#fff2df; --line:#f2d3a6;
+    --txt:#41301f; --sub:#a1815f; --accent:#ff7a1a; --accent2:#ffb300;
+    --ok:#20b06a; --bad:#ff4d6d; --blue:#2f9bff; --frying:#ff6a2b;
+    --ice:#7ec8ff; --shadow:0 6px 18px rgba(180,120,50,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+    -webkit-user-select:none;user-select:none}
+  body{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top) 12px 24px}
+  h1,h2,h3{margin:.2em 0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:800;color:#fff;background:var(--accent);box-shadow:var(--shadow);cursor:pointer}
+  .btn:active{transform:translateY(1px)}
+  .btn.sec{background:#fff;color:var(--txt);border:2px solid var(--line)}
+  .btn.ghost{background:#fff;color:var(--sub);border:2px solid var(--line);box-shadow:none}
+  .btn.sm{padding:8px 12px;font-size:14px;border-radius:10px}
+  .btn.ok{background:var(--ok);color:#fff}
+  .btn.bad{background:var(--bad);color:#fff}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+  .muted{color:var(--sub);font-size:13px}
+  .center{text-align:center}
+  input,select{background:#fff;color:var(--txt);border:2px solid var(--line);border-radius:10px;padding:10px;font-size:15px;width:100%}
+  label{font-size:13px;color:var(--sub);display:block;margin:10px 0 4px;font-weight:700}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  .title{font-size:36px;font-weight:900;letter-spacing:1px;text-align:center;margin:16px 0 2px;color:var(--accent);text-shadow:2px 2px 0 #ffd98a}
+  .title .b{color:#ff4d6d}
+  .sub{text-align:center;color:var(--sub);margin-bottom:18px;font-weight:700}
+  .modebar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+  .mode{padding:14px 6px;border-radius:14px;border:3px solid var(--line);background:#fff;text-align:center;cursor:pointer}
+  .mode.on{border-color:var(--accent);background:#fff0dd}
+  .mode .n{font-weight:900;font-size:17px}.mode .d{font-size:11px;color:var(--sub);margin-top:2px}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .seg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .segbox{padding:14px;border-radius:12px;border:3px solid var(--line);background:#fff;text-align:center;font-weight:800;cursor:pointer}
+  .segbox.on{border-color:var(--accent);background:#fff0dd;color:var(--accent)}
+  .segbox .s{display:block;font-size:11px;color:var(--sub);font-weight:600;margin-top:2px}
+  .segbox.on .s{color:var(--accent)}
+  .segbox.sm{padding:10px;font-size:14px}
+
+  .emojis{display:flex;flex-wrap:wrap;gap:6px}
+  .emoji{width:46px;height:46px;border-radius:12px;border:3px solid var(--line);background:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .emoji.on{border-color:var(--accent);background:#fff0dd}
+
+  .fridges{display:flex;gap:10px;justify-content:center;margin:6px 0}
+  .unit{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .unit .cap{font-size:11px;color:var(--sub);font-weight:800}
+  .stack{display:flex;flex-direction:column;gap:5px;background:#d3dbe4;padding:5px;border-radius:10px;box-shadow:inset 0 0 0 2px #b9c4d0}
+  .door{width:74px;height:58px;border-radius:8px;position:relative;cursor:pointer;background:linear-gradient(160deg,#eaf6ff,#bfe0f5);box-shadow:inset 0 2px 3px #fff,inset 0 -3px 6px #9cbdd2;overflow:hidden}
+  .door .num{position:absolute;top:4px;left:6px;font-size:10px;font-weight:800;color:#3a6a8a}
+  .door .handle{position:absolute;top:8px;right:5px;width:5px;height:42px;border-radius:3px;background:#8fb0c6}
+  .door .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
+  .door.on{outline:3px solid var(--accent);outline-offset:1px;background:linear-gradient(160deg,#ffe6cf,#ffbf8a)}
+  .door.fridge{background:linear-gradient(160deg,#e3fbee,#b7ead0);height:121px}
+  .door.fridge.on{background:linear-gradient(160deg,#ffe6cf,#ffbf8a)}
+
+  .hud{display:flex;justify-content:space-between;align-items:center;gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 2px;z-index:5}
+  .hud .pill{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-weight:900;font-size:14px}
+  .hud .time{color:var(--accent)}.hud .score{color:var(--ok)}
+
+  /* ===== キッチン(明るい床) ===== */
+  .kitchen{position:relative;width:100%;height:64vh;min-height:520px;margin-top:8px;border-radius:18px;overflow:hidden;
+    background:repeating-linear-gradient(0deg,#ffe7c2 0 38px,#ffdca8 38px 40px),repeating-linear-gradient(90deg,#0000 0 38px,#00000010 38px 40px);
+    border:2px solid var(--line);box-shadow:inset 0 0 24px #eab97e55}
+  .tile{position:absolute;border-radius:12px;cursor:pointer;padding:4px;font-size:10px;color:#fff;display:flex;flex-direction:column;box-shadow:0 3px 6px #b98a4a55;overflow:hidden;border:2px solid #fff8}
+  .tile .tl{font-weight:900;font-size:9.5px;line-height:1.15}
+  .tile .cnt{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px;align-content:flex-start;flex:1}
+  .ic2{font-size:17px;line-height:1;display:inline-flex;align-items:center}
+  .ic2 sub{font-size:9px;font-weight:800;margin-left:1px}
+  .badge{position:absolute;top:2px;right:4px;font-size:11px;font-weight:900;background:#0008;color:#fff;border-radius:6px;padding:1px 5px}
+  .tile.frz{background:linear-gradient(160deg,#7ec8ff,#3aa0ff);color:#0a3a5c}
+  .tile.frz .tl{color:#0a3a5c}
+  .tile.fridge{background:linear-gradient(160deg,#5fd6a0,#2bb673);color:#0a3d28}
+  .tile.fridge .tl{color:#0a3d28}
+  .tile.oil{background:radial-gradient(ellipse at 50% 60%,#7a4a1e,#4a2f14);border-color:#ffb060}
+  .tile.oil.frying{border-color:#ffd23d;box-shadow:0 0 16px #ffb703aa}
+  .tile.oil.done{border-color:var(--ok);box-shadow:0 0 14px #20b06aaa}
+  .tile.oil.burnt{background:#2a2a2a;border-color:#666;color:#aaa}
+  .tile.drain{background:linear-gradient(#8fd0ee,#5aa9d0);color:#08344a}
+  .tile.drain .tl{color:#08344a}
+  .tile.drain.ready{border-color:var(--ok);box-shadow:0 0 12px #20b06a99}
+  .tile.bat{background:linear-gradient(#ffd98a,#ffbe4d);color:#5a3a0a}
+  .tile.bat .tl{color:#5a3a0a}
+  .tile.shelf{background:linear-gradient(160deg,#c78bff,#9b5cff);align-items:center;justify-content:center;text-align:center}
+  .tile.shelf .tl{font-size:13px}
+  .obub{position:absolute;left:0;right:0;bottom:0;height:60%;pointer-events:none}
+  .obub i{position:absolute;bottom:2px;width:5px;height:5px;border-radius:50%;background:#ffe0a8cc;animation:rise 1.1s infinite}
+  .obub i:nth-child(1){left:22%;animation-delay:0s}.obub i:nth-child(2){left:45%;animation-delay:.35s}
+  .obub i:nth-child(3){left:68%;animation-delay:.65s}.obub i:nth-child(4){left:83%;animation-delay:.15s}
+  @keyframes rise{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-26px);opacity:0}}
+  .pbar{position:absolute;left:4px;right:4px;bottom:3px;height:6px;border-radius:3px;background:#0006;overflow:hidden}
+  .pbar i{display:block;height:100%;background:linear-gradient(90deg,#ff9e1b,#ffd23d);transition:width .9s linear}
+  .pbar.blue i{background:linear-gradient(90deg,#2f9bff,#8fd0ff)}
+  .frzcap{position:absolute;font-size:9px;font-weight:900;color:#0a3a5c;pointer-events:none}
+  .chef{position:absolute;width:12%;height:0;padding-bottom:12%;left:44%;top:36%;z-index:4;transition:left .35s ease,top .35s ease;pointer-events:none}
+  .chef .body{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ffe6c2);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 10px #b98a4a88,inset 0 0 0 2px #fff}
+  .chef .carry{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:18px;filter:drop-shadow(0 2px 2px #0006)}
+  .chef .carry sub{font-size:10px;font-weight:900;color:var(--txt)}
+
+  .holdbar{position:sticky;bottom:0;z-index:6;margin-top:8px}
+  .holdbox{background:#fff0dd;border:2px solid var(--accent);border-radius:14px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+
+  /* ===== 什器(正面) ===== */
+  .rack{border-radius:16px;padding:10px;margin-bottom:12px;border:2px solid var(--line)}
+  .rack.warm{background:linear-gradient(#ffe0b0,#ffcf8a)}
+  .rack.room{background:linear-gradient(#e7eef5,#d3e0ec)}
+  .rack .rt{font-weight:900;font-size:14px;margin-bottom:8px}
+  .rack .rt.warm{color:#b5560a}.rack .rt.room{color:#2a5a7a}
+  .rackrow{display:grid;gap:6px;margin-bottom:6px}
+  .slot{min-height:56px;border-radius:10px;border:2px dashed #d3a86a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:#b58a5a;background:#fff8ee;padding:2px;text-align:center}
+  .rack.room .slot{border-color:#a9c0d4;color:#7a95ab;background:#f4f8fc}
+  .slot.filled{border-style:solid;background:#fff;color:var(--txt)}
+  .slot.filled.perfect{border-color:var(--ok)}
+  .slot.filled.over,.slot.filled.under{border-color:var(--accent2)}
+  .slot.filled.fail{border-color:#999;background:#eee;color:#888}
+  .slot.pickable{border-color:var(--accent);color:var(--accent);cursor:pointer;animation:blink 1.1s infinite}
+  .slot.home{border-color:var(--ok);color:var(--ok);cursor:pointer;box-shadow:0 0 0 2px #20b06a55}
+  @keyframes blink{50%{background:#ffe9d0}}
+  .slot .ic2{font-size:20px}
+  .slot .snm{font-size:9px;line-height:1.05;max-width:100%;overflow:hidden}
+  .slot .ghostnm{opacity:.55}
+  .batrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .batchip{background:#fff;border:3px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px;cursor:pointer;display:flex;align-items:center;gap:4px;font-weight:700}
+  .batchip.on{border-color:var(--accent);background:#fff0dd;color:var(--accent)}
+
+  .ov{position:fixed;inset:0;background:rgba(60,40,20,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+  .sheet{background:var(--panel);border:2px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;padding:16px 14px 26px;max-height:90vh;overflow:auto}
+  .sheet h3{margin-bottom:10px}
+  .list-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border:2px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel2)}
+  .qty{display:flex;align-items:center;gap:14px;justify-content:center;margin:14px 0}
+  .qty button{width:52px;height:52px;border-radius:50%;font-size:24px;border:2px solid var(--line);background:#fff;color:var(--txt)}
+  .qty .v{font-size:32px;font-weight:900;min-width:60px;text-align:center}
+
+  /* 調理ボタン(大・2列) */
+  .fpad2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .fcol{display:flex;flex-direction:column;gap:8px}
+  .fblock2{display:flex;gap:5px;align-items:stretch}
+  .fnum{width:32px;flex:none;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:var(--accent);background:var(--panel2);border-radius:10px}
+  .fvcol{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .fbtn{border:none;border-radius:10px;padding:6px 7px;display:flex;align-items:center;justify-content:space-between;gap:4px;color:#fff;font-weight:900;cursor:pointer;min-height:38px;text-align:left}
+  .fbtn .fv{font-size:10px;opacity:.95;flex:none;width:26px}
+  .fbtn .ft{font-size:14px;flex:1;text-align:center;white-space:nowrap}
+  .fbtn .fd{font-size:10px;opacity:.9;flex:none}
+  .fbtn.double{background:#ff5a3c}.fbtn.normal{background:#ff9e1b}.fbtn.small{background:#2f9bff}
+  .fbtn.off{background:#efe1cd;color:#b49a7c;cursor:default}
+  /* 電子レンジ */
+  .mwrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mwslot{min-height:66px;border-radius:12px;border:2px dashed #c9a0e0;background:#faf2ff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#9b6ac0;padding:4px;text-align:center;position:relative;line-height:1.2}
+  .mwslot.cooking{border-style:solid;border-color:#9b5cff;background:#f3e9ff;color:#5a3a8a}
+  .mwslot.done{border-style:solid;border-color:var(--ok);background:#eafff2;color:#0a7a44;cursor:pointer}
+  .mwslot.pick{border-color:var(--accent);color:var(--accent);cursor:pointer;animation:blink 1.1s infinite}
+  .mwslot .ic2{font-size:22px}
+  .mwslot .mwbadge{position:absolute;top:3px;right:6px;font-weight:900;font-size:11px}
+
+  .vpills{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+  .vpill{border-radius:9px;padding:5px 7px;font-size:12px;font-weight:800;color:#fff;display:flex;flex-direction:column;line-height:1.25}
+  .vpill.double{background:#ff5a3c}.vpill.normal{background:#ff9e1b}.vpill.small{background:#2f9bff}
+  .vpill i{font-style:normal;font-size:10px;opacity:.9;font-weight:600}
+
+  .padcell{padding:10px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--txt);margin-bottom:8px}
+  .padcell>.bn{font-size:20px;font-weight:900;margin-right:6px;color:var(--accent)}
+  .padcell .pn{font-size:12px;color:var(--sub)}
+  .padcell.empty{opacity:.5}
+  .padwrap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  .prow{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+  .prow .meta{font-size:12px;color:var(--sub)}
+  .rank{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid var(--line)}
+  .rank .r{font-weight:900;color:var(--accent);width:30px}
+  .bignum{font-size:46px;font-weight:900;color:var(--ok);text-align:center}
+  .vedit{border:2px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;background:var(--panel2)}
+  .vedit .vh{font-weight:900;margin-bottom:8px;font-size:15px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#41301f;color:#fff;padding:10px 16px;border-radius:12px;z-index:99;font-size:14px;font-weight:700;transition:opacity .3s}
+
+  /* フライヤーシート表 */
+  table.sheet2{width:100%;border-collapse:collapse;font-size:12px}
+  table.sheet2 th,table.sheet2 td{border:1px solid var(--line);padding:5px 4px;vertical-align:top}
+  table.sheet2 th{background:var(--panel2);font-size:11px;color:var(--sub)}
+  table.sheet2 .bcell{text-align:center;font-weight:900;font-size:18px;color:var(--accent);width:34px}
+  table.sheet2 .tm{font-weight:900;color:var(--txt)}
+  table.sheet2 .pn{font-size:11px;line-height:1.35}
+  table.sheet2 .fl{color:var(--blue);font-weight:800}
+  .miniposgrid{display:grid;gap:5px;margin-top:6px}
+  .mpslot{height:38px;border-radius:8px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--sub);cursor:pointer;text-align:center;line-height:1.05;padding:2px;overflow:hidden}
+  .mpslot.on{border-color:var(--accent);background:#fff0dd;color:var(--accent);font-weight:800}
+  .mpslot.taken{background:#f3e7d4;color:#b49a7c}
+</style>
+
+<div id="app"></div>
+
+<script>
+/* ============ 定義 ============ */
+const LS_SET='agemono_settings_v5', LS_RANK='agemono_rank_v5';
+const STORAGE_LABELS={A1:'冷凍A-扉1',A2:'冷凍A-扉2',B1:'冷凍B-扉3',B2:'冷凍B-扉4',fridge:'冷蔵庫'};
+const EMOJIS=['🍗','🍢','🌭','🥔','🍔','🧆','🐟','🦐','🍤','🧀','🌶️','🍟','🥟','🍙','🍩','🥐'];
+const CIRCLED={'1':'①','2':'②','3':'③','4':'④','5':'⑤','6':'⑥','7':'⑦','8':'⑧','9':'⑨','0':'⓪'};
+const VORDER=['double','normal','small'];
+const VLAB={double:'倍数',normal:'基本',small:'少数'};
+const TOL=15; // ±15秒セーフ
+
+const DEFAULT_PRODUCTS=[
+  {id:'p1',name:'ななチキ',      icon:'🍗',fry:360,temp:180,net:false,storage:'A1',range:0,shelfType:'warm',shelfSlot:0},
+  {id:'p2',name:'からあげ棒',    icon:'🍢',fry:240,temp:180,net:true, storage:'A2',range:0,shelfType:'warm',shelfSlot:1},
+  {id:'p3',name:'アメリカンドッグ',icon:'🌭',fry:180,temp:170,net:false,storage:'B1',range:0,shelfType:'warm',shelfSlot:2},
+  {id:'p4',name:'とり竜田',      icon:'🍗',fry:300,temp:180,net:true, storage:'B2',range:0,shelfType:'warm',shelfSlot:3},
+  {id:'p5',name:'ハッシュポテト',  icon:'🥔',fry:150,temp:170,net:false,storage:'A1',range:0,shelfType:'warm',shelfSlot:4},
+  {id:'p6',name:'コロッケ',      icon:'🧆',fry:210,temp:170,net:false,storage:'A2',range:0,shelfType:'warm',shelfSlot:5},
+  {id:'p7',name:'メンチカツ',    icon:'🍔',fry:240,temp:170,net:true, storage:'B1',range:0,shelfType:'warm',shelfSlot:6},
+  {id:'p8',name:'ビッグフランク',  icon:'🌭',fry:0,  temp:0,  net:false,storage:'fridge',range:60,shelfType:'warm',shelfSlot:7},
+];
+const DEFAULT_BUTTONS={
+  '1':{normal:{time:360,temp:180},double:{time:420,temp:180},small:null},
+  '2':{normal:{time:240,temp:180},double:null,small:null},
+  '3':{normal:{time:180,temp:170},double:null,small:null},
+  '4':{normal:{time:300,temp:180},double:null,small:{time:180,temp:180}},
+  '5':{normal:{time:150,temp:170},double:null,small:null},
+  '6':{normal:{time:210,temp:170},double:null,small:null},
+  '7':{normal:{time:240,temp:170},double:null,small:null},
+  '8':null,'9':null,'0':null,
+};
+const BTN_KEYS=['1','2','3','4','5','6','7','8','9','0'];
+const MODES={
+  easy:  {name:'イージー', speed:1, limit:3600, desc:'等速 / 60分'},
+  normal:{name:'ノーマル', speed:2, limit:1800, desc:'2倍速 / 30分'},
+  hard:  {name:'ハード',   speed:10,limit:360,  desc:'10倍速 / 6分'},
+};
+
+function loadSettings(){try{const s=JSON.parse(localStorage.getItem(LS_SET));if(s&&s.products&&s.buttons)return s;}catch(e){}
+  return {products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),buttons:JSON.parse(JSON.stringify(DEFAULT_BUTTONS))};}
+function saveSettings(){localStorage.setItem(LS_SET,JSON.stringify(settings));}
+function loadRank(){try{return JSON.parse(localStorage.getItem(LS_RANK))||[];}catch(e){return[];}}
+function saveRank(r){localStorage.setItem(LS_RANK,JSON.stringify(r));}
+
+/* ============ 状態 ============ */
+let settings=loadSettings();
+let mode='normal', screen='home', G=null, timer=null;
+let editing=null, editingBtn=null, pendingConfirm=null, chefAt=null, selBat=null;
+const app=document.getElementById('app');
+const prod=id=>settings.products.find(p=>p.id===id);
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const timeLabel=sec=>{const m=Math.floor(sec/60),s=sec%60;return (m?m+'分':'')+(s?s+'秒':(m?'':'0秒'));};
+const pflag=p=>(p.range>0&&p.net)?'ra':p.net?'a':p.range>0?'r':'';
+
+/* ============ レイアウト(%) ============ */
+const LAYOUT={
+  drain0:{l:2,t:2,w:31,h:9,type:'drain',lab:'💨油切り1'},
+  drain1:{l:35,t:2,w:31,h:9,type:'drain',lab:'💨油切り2'},
+  oil0:{l:2,t:12,w:31,h:18,type:'oil',lab:'🛢油槽1'},
+  oil1:{l:35,t:12,w:31,h:18,type:'oil',lab:'🛢油槽2'},
+  bat:{l:68,t:2,w:30,h:28,type:'bat',lab:'🍱バット'},
+  A1:{l:2,t:53,w:20,h:20,type:'frz',lab:'❄扉1'},
+  A2:{l:2,t:74,w:20,h:20,type:'frz',lab:'❄扉2'},
+  B1:{l:24,t:53,w:20,h:20,type:'frz',lab:'❄扉3'},
+  B2:{l:24,t:74,w:20,h:20,type:'frz',lab:'❄扉4'},
+  fridge:{l:46,t:53,w:19,h:41,type:'fridge',lab:'🧊冷蔵'},
+  shelf:{l:68,t:53,w:30,h:41,type:'shelf',lab:'🗄 什器へ →'},
+};
+function standPoint(key){const s=LAYOUT[key];let l=Math.max(2,Math.min(86,s.l+s.w/2-6));
+  let t=s.t<40?s.t+s.h+2:s.t-15;t=Math.max(16,Math.min(78,t));return{l,t};}
+
+/* ============ ゲーム ============ */
+function newGame(){return {remain:MODES[mode].limit,score:0,made:0,burnt:0,holding:null,
+  oil:[oilSt(),oilSt()],drain:[drainSt(),drainSt()],mw:[mwSt(),mwSt()],bat:{items:[]},
+  warm:Array(16).fill(null),room:Array(8).fill(null)};}
+const oilSt=()=>({batches:[],net:false,phase:'empty',timer:0,elapsed:0,cookTemp:0});
+const drainSt=()=>({items:[],phase:'empty',left:0,target:0});
+const mwSt=()=>({batch:null,phase:'empty',left:0,target:0});
+
+/* ============ ルート ============ */
+function render(){({home:renderHome,settings:renderSettings,rank:renderRank,game:renderGame,shelf:renderShelf,result:renderResult})[screen]();}
+
+function renderHome(){
+  const r=loadRank().filter(x=>x.mode===mode).sort((a,b)=>b.score-a.score)[0];
+  app.innerHTML=`
+   <div class="title">揚げ物の<span class="b">達人</span></div>
+   <div class="sub">🍗 セブンの揚げ物シミュレーター 🍗</div>
+   <div class="card">
+     <div class="muted center" style="margin-bottom:6px">モードを選択</div>
+     <div class="modebar">${Object.entries(MODES).map(([k,m])=>`<div class="mode ${mode===k?'on':''}" data-mode="${k}"><div class="n">${m.name}</div><div class="d">${m.desc}</div></div>`).join('')}</div>
+     <button class="btn" style="width:100%;font-size:19px;padding:16px" data-act="start">▶ スタート</button>
+     ${r?`<div class="muted center" style="margin-top:10px">${MODES[mode].name}の最高: <b style="color:var(--ok)">${r.score}</b>点 (${r.name})</div>`:''}
+   </div>
+   <div class="row" style="margin-top:12px">
+     <button class="btn sec" style="flex:1" data-act="settings">⚙️ 店舗設定</button>
+     <button class="btn sec" style="flex:1" data-act="ref">📋 揚げ物一覧</button>
+     <button class="btn sec" style="flex:1" data-act="rank">🏆 ランキング</button>
+   </div>`;
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings(){
+  app.innerHTML=`
+   <div class="hud"><button class="btn ghost sm" data-act="home">← 戻る</button><div class="pill">店舗設定</div><div style="width:60px"></div></div>
+   <div class="card" style="margin-top:8px">
+     <div class="row" style="justify-content:space-between;align-items:center"><b>商品リスト（${settings.products.length}）</b><button class="btn sm" data-act="addprod">＋ 商品追加</button></div>
+     <div style="margin-top:8px">${settings.products.map(p=>`
+        <div class="prow">
+          <div style="display:flex;align-items:center;gap:8px"><span style="font-size:26px">${p.icon||'🍽'}</span>
+            <div><div><b>${p.name}</b> ${p.net?'<span style="color:var(--blue);font-size:11px">網</span>':''}</div>
+            <div class="meta">${p.fry?`揚 ${timeLabel(p.fry)}/${p.temp}℃`:''}${p.range?`${p.fry?' + ':''}レンジ${p.range}秒`:''}</div></div></div>
+          <div class="row"><button class="btn sec sm" data-edit="${p.id}">編集</button><button class="btn ghost sm" data-del="${p.id}">🗑</button></div>
+        </div>`).join('')}</div>
+   </div>
+   <div class="card" style="margin-top:12px">
+     <b>調理ボタン設定（時間・温度）</b>
+     <div class="muted" style="margin:6px 0">各番号に「倍数／基本／少数」の時間・温度を設定できます。</div>
+     <div class="padwrap"><div>${['1','2','3','4','5'].map(btnCellHTML).join('')}</div><div>${['6','7','8','9','0'].map(btnCellHTML).join('')}</div></div>
+   </div>
+   <button class="btn bad sm" style="margin-top:14px" data-act="reset">初期設定に戻す</button>`;
+}
+function variantList(b){const a=[];if(b)VORDER.forEach(v=>{if(b[v])a.push({v,...b[v]});});return a;}
+function btnCellHTML(k){const vs=variantList(settings.buttons[k]);
+  return `<div class="padcell ${vs.length?'':'empty'}" data-editbtn="${k}"><span class="bn">${CIRCLED[k]}</span>${vs.length?vs.map(x=>`<div class="pn"><b style="color:var(--accent)">${VLAB[x.v]}</b> ${timeLabel(x.time)}/${x.temp}℃</div>`).join(''):'<span class="pn">未設定（タップ）</span>'}</div>`;}
+
+function fridgeSelectorHTML(sel){
+  const door=(k,num)=>`<div class="door ${sel===k?'on':''}" data-storagepick="${k}"><span class="num">${num}</span><span class="handle"></span>${sel===k&&editing?`<span class="ic">${editing.icon}</span>`:''}</div>`;
+  return `<div class="fridges">
+    <div class="unit"><div class="cap">冷凍庫A</div><div class="stack">${door('A1','扉1')}${door('A2','扉2')}</div></div>
+    <div class="unit"><div class="cap">冷凍庫B</div><div class="stack">${door('B1','扉3')}${door('B2','扉4')}</div></div>
+    <div class="unit"><div class="cap">冷蔵庫</div><div class="stack"><div class="door fridge ${sel==='fridge'?'on':''}" data-storagepick="fridge"><span class="num">🌭</span><span class="handle"></span>${sel==='fridge'&&editing?`<span class="ic">${editing.icon}</span>`:''}</div></div></div></div>`;
+}
+
+function renderRank(){
+  const r=loadRank().filter(x=>x.mode===mode).sort((a,b)=>b.score-a.score).slice(0,15);
+  app.innerHTML=`<div class="hud"><button class="btn ghost sm" data-act="home">← 戻る</button><div class="pill">🏆 ランキング</div><div style="width:60px"></div></div>
+   <div class="modebar" style="margin-top:8px">${Object.entries(MODES).map(([k,m])=>`<div class="mode ${mode===k?'on':''}" data-mode="${k}"><div class="n" style="font-size:15px">${m.name}</div></div>`).join('')}</div>
+   <div class="card">${r.length?r.map((x,i)=>`<div class="rank"><div class="r">${i+1}</div><div style="flex:1">${x.name}</div><div class="muted" style="margin-right:10px">${x.made}個</div><div style="font-weight:900;color:var(--ok)">${x.score}</div></div>`).join(''):'<div class="muted center" style="padding:20px">まだ記録がありません</div>'}</div>`;
+}
+
+/* ---------- ゲーム(キッチン) ---------- */
+function stBatchHTML(batches){return batches.map(b=>`<span class="ic2">${prod(b.productId).icon}${b.qty>1?'<sub>'+b.qty+'</sub>':''}</span>`).join('');}
+function stItemsHTML(items){return items.map(it=>`<span class="ic2">${prod(it.productId).icon}${it.qty>1?'<sub>'+it.qty+'</sub>':''}</span>`).join('');}
+function tileHTML(key){
+  const L=LAYOUT[key],pos=`left:${L.l}%;top:${L.t}%;width:${L.w}%;height:${L.h}%`;
+  const dataAttr=key.startsWith('oil')?`data-st="oil" data-i="${key.slice(3)}"`
+    :key.startsWith('drain')?`data-st="drain" data-i="${key.slice(5)}"`
+    :(L.type==='frz'||L.type==='fridge')?`data-st="freezer" data-k="${key}"`
+    :`data-st="${key}"`;
+  let cls='tile '+L.type,inner='',badge='',extra='';
+  if(L.type==='oil'){const o=G.oil[+key.slice(3)],rem=o.timer-o.elapsed;
+    if(o.phase==='frying'){cls+=' frying';badge=`<div class="badge">${fmt(rem)}</div>`;extra=`<div class="obub"><i></i><i></i><i></i><i></i></div><div class="pbar"><i style="width:${Math.round(o.elapsed/o.timer*100)}%"></i></div>`;}
+    else if(o.phase==='done'){cls+=' done';badge=`<div class="badge" style="color:#7dff9e">✅</div>`;}
+    else if(o.phase==='burnt'){cls+=' burnt';badge=`<div class="badge">🖤</div>`;}
+    inner=`<div class="tl">${L.lab}${o.net?' <span style="color:#7ecbff">🕸網</span>':''}</div><div class="cnt">${stBatchHTML(o.batches)}</div>`;
+  }else if(L.type==='drain'){const d=G.drain[+key.slice(5)];
+    if(d.phase==='draining'){badge=`<div class="badge">${fmt(d.left)}</div>`;extra=`<div class="pbar blue"><i style="width:${100-Math.round(d.left/d.target*100)}%"></i></div>`;}
+    else if(d.phase==='ready'){cls+=' ready';badge=`<div class="badge" style="color:#0a3;background:#cfffe0">OK</div>`;}
+    inner=`<div class="tl">${L.lab}</div><div class="cnt">${stItemsHTML(d.items)}</div>`;
+  }else if(L.type==='bat'){inner=`<div class="tl">${L.lab}</div><div class="cnt">${G.bat.items.length?stItemsHTML(G.bat.items):'<span style="opacity:.6;font-size:10px">空</span>'}</div>`;}
+  else if(L.type==='shelf'){const w=G.warm.filter(Boolean).length,r=G.room.filter(Boolean).length;inner=`<div class="tl">${L.lab}</div><div style="font-size:11px;margin-top:4px;font-weight:700">加温 ${w}/16<br>常温 ${r}/8</div>`;}
+  else{inner=`<div class="tl">${L.lab}</div><div class="cnt" style="font-size:9px;opacity:.85">タップ</div>`;}
+  return `<div class="${cls}" style="${pos}" ${dataAttr}>${badge}${inner}${extra}</div>`;
+}
+function renderGame(){
+  const chef=G.holding?`<div class="carry">${prod(G.holding.productId).icon}${G.holding.qty>1?'<sub>'+G.holding.qty+'</sub>':''}</div>`:'';
+  app.innerHTML=`
+   <div class="hud">
+     <div class="pill time">⏱ ${fmt(G.remain)}</div>
+     <div class="pill score">★ ${G.score}</div>
+     <button class="btn sec sm" data-act="ref">📋 一覧</button>
+     <button class="btn ghost sm" data-act="quit">中断</button>
+   </div>
+   <div class="kitchen" id="kitchen">
+     <div class="frzcap" style="left:5%;top:49.5%">冷凍庫A</div>
+     <div class="frzcap" style="left:27%;top:49.5%">冷凍庫B</div>
+     ${Object.keys(LAYOUT).map(tileHTML).join('')}
+     <div class="chef" id="chef"><div class="body">🧑‍🍳</div>${chef}</div>
+   </div>
+   ${G.holding?`<div class="holdbar"><div class="holdbox"><div>🖐 <span class="ic2">${prod(G.holding.productId).icon}</span> <b>${prod(G.holding.productId).name}</b> ×${G.holding.qty}</div><button class="btn ghost sm" data-act="drop">戻す</button></div></div>`:'<div class="holdbar"><div class="muted center" style="font-size:12px;padding:4px">器具をタップ → 揚げ中の油槽に手持ちを入れれば同時調理！</div></div>'}`;
+  const c=document.getElementById('chef'),p=chefAt||{l:44,t:36};c.style.left=p.l+'%';c.style.top=p.t+'%';
+}
+function moveChef(key){chefAt=standPoint(key);}
+
+/* ---------- 什器(正面) ---------- */
+function designated(shelf,idx){return settings.products.find(p=>p.shelfType===shelf&&p.shelfSlot===idx);}
+function activePlaceItem(){return G.holding?G.holding:(selBat!=null?G.bat.items[selBat]:null);}
+function rackHTML(shelf,cols){
+  const arr=G[shelf],rows=arr.length/cols,act=activePlaceItem();let h='';
+  for(let r=0;r<rows;r++){h+=`<div class="rackrow" style="grid-template-columns:repeat(${cols},1fr)">`;
+    for(let c=0;c<cols;c++){const idx=r*cols+c,b=arr[idx],dg=designated(shelf,idx);
+      const isHome=act&&dg&&dg.id===act.productId&&!b;
+      const cls='slot '+(b?'filled '+(b.grade||''):'')+(isHome?' home':(!b&&act?' pickable':''));
+      const attr=!b&&act?`data-slot="${shelf}" data-idx="${idx}"`:'';
+      const body=b?`<span class="ic2">${prod(b.productId).icon}</span><span class="snm">${prod(b.productId).name}</span><span style="font-size:10px">×${b.qty}</span>`
+        :dg?`<span class="snm ghostnm">${dg.icon} ${dg.name}</span>`:`<span style="opacity:.5">空き</span>`;
+      h+=`<div class="${cls}" ${attr}>${body}</div>`;}
+    h+=`</div>`;}
+  return h;
+}
+function mwSlotHTML(idx){const m=G.mw[idx];
+  if(m.phase==='cooking'){const p=prod(m.batch.productId);return `<div class="mwslot cooking"><div class="mwbadge">${fmt(m.left)}</div><span class="ic2">${p.icon}</span><span class="snm">${p.name}</span><span>チン中…</span></div>`;}
+  if(m.phase==='done'){const p=prod(m.batch.productId);return `<div class="mwslot done" data-mwdone="${idx}"><div class="mwbadge">✅</div><span class="ic2">${p.icon}</span><span class="snm">${p.name}</span><span>取り出す</span></div>`;}
+  const act=activePlaceItem(),pick=act&&prod(act.productId).range>0&&!act.mw;
+  return `<div class="mwslot ${pick?'pick':''}" ${pick?`data-mw="${idx}"`:''}>📟 レンジ${idx+1}<br>${pick?'ここで加熱！':'空き'}</div>`;
+}
+function renderShelf(){
+  app.innerHTML=`
+   <div class="hud"><button class="btn ghost sm" data-act="tokitchen">← 厨房へ</button>
+     <div class="pill time">⏱ ${fmt(G.remain)}</div><div class="pill score">★ ${G.score}</div></div>
+   <div class="card" style="margin-top:8px;padding:12px">
+     <b>🍱 バットの商品</b>
+     <div class="muted" style="margin:2px 0 4px">タップで選び、什器の空き（緑＝定位置）に置くと陳列＆スコア。レンジ商品はレンジへ。</div>
+     <div class="batrow">${G.bat.items.length?G.bat.items.map((b,i)=>`<div class="batchip ${selBat===i?'on':''}" data-selbat="${i}"><span class="ic2">${prod(b.productId).icon}</span> ${prod(b.productId).name}×${b.qty}${b.mw?' <span style="color:#9b5cff;font-size:11px">🔥済</span>':''}</div>`).join(''):'<span class="muted">空です。厨房で油切り完了 → バットへ移してください。</span>'}</div>
+   </div>
+   <div class="card" style="padding:12px;margin-bottom:12px">
+     <b>📟 電子レンジ</b>
+     <div class="muted" style="margin:2px 0 6px">レンジが必要な商品を選んで加熱。→ 揚げる商品はこの後厨房へ／レンジのみは什器へ。</div>
+     <div class="mwrow">${mwSlotHTML(0)}${mwSlotHTML(1)}</div>
+   </div>
+   <div class="rack warm"><div class="rt warm">♨️ 加温什器（4段 × 4列 = 16）</div>${rackHTML('warm',4)}</div>
+   <div class="rack room"><div class="rt room">🌡 常温什器（4段 × 2列 = 8）</div>${rackHTML('room',2)}</div>
+   ${G.holding?`<div class="holdbar"><div class="holdbox"><div>🖐 <span class="ic2">${prod(G.holding.productId).icon}</span> <b>${prod(G.holding.productId).name}</b> ×${G.holding.qty}${prod(G.holding.productId).range>0?'　→ レンジへ':''}</div><button class="btn ghost sm" data-act="drop">戻す</button></div></div>`:''}`;
+}
+
+function renderResult(){
+  const best=loadRank().filter(x=>x.mode===mode).sort((a,b)=>b.score-a.score)[0];
+  app.innerHTML=`<div class="title" style="font-size:26px;margin-top:24px">タイムアップ！</div>
+   <div class="card center"><div class="muted">${MODES[mode].name}モード スコア</div><div class="bignum">${G.score}</div>
+     <div class="row" style="justify-content:center;gap:20px;margin-top:6px"><div><div class="muted">陳列成功</div><b style="color:var(--ok);font-size:20px">${G.made}個</b></div><div><div class="muted">失敗</div><b style="color:var(--bad);font-size:20px">${G.burnt}個</b></div></div></div>
+   <div class="card"><label>名前を登録してランキングへ</label><div class="row"><input id="pname" placeholder="名前（例: 遼河）" maxlength="12" style="flex:1"><button class="btn ok" data-act="savescore">登録</button></div>${best?`<div class="muted" style="margin-top:8px">現在の1位: ${best.score}点</div>`:''}</div>
+   <div class="row" style="margin-top:12px"><button class="btn" style="flex:1" data-act="start">もう一度</button><button class="btn sec" style="flex:1" data-act="home">ホーム</button></div>`;
+}
+
+/* ============ モーダル ============ */
+function openModal(html){closeModal();const ov=document.createElement('div');ov.className='ov';ov.id='modal';ov.innerHTML=`<div class="sheet">${html}</div>`;ov.addEventListener('click',e=>{if(e.target===ov)closeModal();});document.body.appendChild(ov);}
+function closeModal(){const m=document.getElementById('modal');if(m)m.remove();}
+function setSheet(html){const s=document.querySelector('#modal .sheet');if(s)s.innerHTML=html;}
+function askConfirm(msg,onYes){pendingConfirm=onYes;openModal(`<h3>確認</h3><div class="muted" style="margin-bottom:14px">${msg}</div><div class="row"><button class="btn bad" style="flex:1" data-confirm="yes">はい</button><button class="btn sec" style="flex:1" data-confirm="no">いいえ</button></div>`);}
+
+/* フライヤーシート型 一覧 */
+function openRef(){
+  const rows=BTN_KEYS.filter(k=>settings.buttons[k]);
+  const cellFor=(k,v)=>{const b=settings.buttons[k]&&settings.buttons[k][v];if(!b)return '<td></td>';
+    const ps=settings.products.filter(p=>p.fry===b.time&&p.temp===b.temp);
+    return `<td><div class="tm">${timeLabel(b.time)}</div><div class="pn">${ps.map(p=>`${p.icon}${p.name}${pflag(p)?' <span class="fl">'+pflag(p)+'</span>':''}`).join('<br>')||'<span style="opacity:.4">-</span>'}</div><div class="pn" style="color:var(--sub)">${b.temp}℃</div></td>`;};
+  openModal(`<h3>📋 フライヤーシート（揚げ物一覧）</h3>
+   <div style="overflow-x:auto"><table class="sheet2"><thead><tr><th>ﾎﾞﾀﾝ</th><th>倍数</th><th>基本</th><th>少数</th></tr></thead><tbody>
+   ${rows.length?rows.map(k=>`<tr><td class="bcell">${CIRCLED[k]}</td>${cellFor(k,'double')}${cellFor(k,'normal')}${cellFor(k,'small')}</tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--sub)">ボタン未設定</td></tr>'}
+   </tbody></table></div>
+   <div class="muted" style="margin-top:8px">r=レンジ　a=あみ(網)　ra=レンジとあみ</div>
+   <button class="btn ghost" style="width:100%;margin-top:12px" data-act="closemodal">閉じる</button>`);
+}
+
+/* 商品編集 */
+function editProduct(id){editing=id?JSON.parse(JSON.stringify(prod(id))):{id:'p'+Date.now(),name:'',icon:'🍗',fry:180,temp:170,net:false,storage:'A1',range:0,shelfType:'warm',shelfSlot:null};openModal('');renderEditModal();}
+function shelfPosSelector(){
+  const p=editing,type=p.shelfType;
+  let grid='';
+  if(type==='warm'||type==='room'){const cnt=type==='warm'?16:8,cols=type==='warm'?4:2;
+    grid=`<div class="miniposgrid" style="grid-template-columns:repeat(${cols},1fr)">`+Array.from({length:cnt},(_,i)=>{
+      const other=settings.products.find(x=>x.shelfType===type&&x.shelfSlot===i&&x.id!==p.id);
+      const on=p.shelfSlot===i;
+      return `<div class="mpslot ${on?'on':other?'taken':''}" data-shelfslot="${i}">${on?editing.icon:other?other.icon:i+1}</div>`;}).join('')+`</div>`;}
+  return `<div class="seg3"><div class="segbox sm ${type==='warm'?'on':''}" data-shelftype="warm">加温</div><div class="segbox sm ${type==='room'?'on':''}" data-shelftype="room">常温</div><div class="segbox sm ${!type?'on':''}" data-shelftype="none">なし</div></div>${grid}`;
+}
+function renderEditModal(){
+  const p=editing,mn=Math.floor(p.fry/60),sc=p.fry%60;
+  const minOpts=Array.from({length:9},(_,i)=>`<option value="${i}" ${mn===i?'selected':''}>${i}分</option>`).join('');
+  const secOpts=[0,15,30,45].map(s=>`<option value="${s}" ${sc===s?'selected':''}>${s}秒</option>`).join('');
+  const rangeOpts=Array.from({length:13},(_,i)=>i*5).map(v=>`<option value="${v}" ${p.range===v?'selected':''}>${v===0?'なし':v+'秒'}</option>`).join('');
+  setSheet(`<h3>${prod(p.id)?'商品を編集':'商品を追加'}</h3>
+    <label>商品名</label><input id="f_name" value="${p.name}" data-efield="name">
+    <label>アイコン</label><div class="emojis">${EMOJIS.map(e=>`<div class="emoji ${p.icon===e?'on':''}" data-emoji="${e}">${e}</div>`).join('')}</div>
+    <label>揚げ時間（分・秒／最大8分・0=揚げない）</label>
+    <div class="grid2"><select data-efield="min">${minOpts}</select><select data-efield="sec">${secOpts}</select></div>
+    <label>温度</label><div class="seg"><div class="segbox ${p.temp===170?'on':''}" data-temp="170">170℃</div><div class="segbox ${p.temp===180?'on':''}" data-temp="180">180℃</div></div>
+    <label>アミ（網）</label><div class="seg"><div class="segbox ${p.net?'on':''}" data-netsel="1">必要<span class="s">網で蓋をする</span></div><div class="segbox ${!p.net?'on':''}" data-netsel="0">不要</div></div>
+    <label>レンジ調理時間</label><select data-efield="range">${rangeOpts}</select>
+    <label>保管場所（タップで選択）</label>${fridgeSelectorHTML(p.storage)}
+    <label>什器の定位置（陳列先）</label>${shelfPosSelector()}
+    <div class="row" style="margin-top:16px"><button class="btn ok" style="flex:1" data-act="saveprod">保存</button><button class="btn ghost" data-act="closemodal">キャンセル</button></div>`);
+}
+function saveProduct(){const p=editing;p.name=(document.getElementById('f_name').value||'名称未設定');
+  const idx=settings.products.findIndex(x=>x.id===p.id);if(idx>=0)settings.products[idx]=p;else settings.products.push(p);
+  saveSettings();editing=null;closeModal();render();toast('保存しました');}
+
+/* ボタン編集 */
+function editBtn(k){const b=settings.buttons[k]||{};
+  editingBtn={key:k,
+    normal:b.normal?{...b.normal,on:true}:{time:180,temp:170,on:false},
+    double:b.double?{...b.double,on:true}:{time:360,temp:170,on:false},
+    small: b.small ?{...b.small ,on:true}:{time:120,temp:170,on:false}};
+  openModal('');renderBtnModal();}
+function variantEditor(v){const o=editingBtn[v],mn=Math.floor(o.time/60),sc=o.time%60;
+  const minOpts=Array.from({length:9},(_,i)=>`<option value="${i}" ${mn===i?'selected':''}>${i}分</option>`).join('');
+  const secOpts=[0,15,30,45].map(s=>`<option value="${s}" ${sc===s?'selected':''}>${s}秒</option>`).join('');
+  return `<div class="vedit"><div class="vh">${VLAB[v]}</div>
+    <div class="seg" style="margin-bottom:${o.on?'10px':'0'}"><div class="segbox sm ${o.on?'on':''}" data-vtoggle="${v}">使う</div><div class="segbox sm ${!o.on?'on':''}" data-voff="${v}">未使用</div></div>
+    ${o.on?`<div class="grid2"><select data-bfield="${v}-min">${minOpts}</select><select data-bfield="${v}-sec">${secOpts}</select></div>
+      <div class="seg" style="margin-top:8px"><div class="segbox sm ${o.temp===170?'on':''}" data-btemp="${v}" data-tval="170">170℃</div><div class="segbox sm ${o.temp===180?'on':''}" data-btemp="${v}" data-tval="180">180℃</div></div>`:''}</div>`;}
+function renderBtnModal(){setSheet(`<h3>🔥 調理ボタン ${CIRCLED[editingBtn.key]}</h3>
+  ${variantEditor('double')}${variantEditor('normal')}${variantEditor('small')}
+  <div class="row" style="margin-top:8px"><button class="btn ok" style="flex:1" data-act="savebtn">保存</button><button class="btn ghost" data-act="closemodal">×</button></div>`);}
+
+/* 冷凍庫→商品選択 */
+function openStorage(key){const list=settings.products.filter(p=>p.storage===key);
+  openModal(`<h3>${STORAGE_LABELS[key]}</h3>${list.length?list.map(p=>`<div class="list-item"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:26px">${p.icon}</span><div><b>${p.name}</b><div class="muted">${p.fry?timeLabel(p.fry):''}${p.range?(p.fry?' + ':'')+'レンジ'+p.range+'秒':''} ${p.net?'／網':''}</div></div></div><button class="btn sm" data-take="${p.id}">取り出す</button></div>`).join(''):'<div class="muted">この扉に登録された商品はありません</div>'}<button class="btn ghost" style="width:100%;margin-top:6px" data-act="closemodal">閉じる</button>`);}
+function openQty(productId){let n=1;
+  openModal(`<h3><span class="ic2">${prod(productId).icon}</span> ${prod(productId).name} を取り出す</h3><div class="qty"><button data-q="-1">−</button><div class="v" id="qv">1</div><button data-q="1">＋</button></div><button class="btn ok" style="width:100%" data-qok="${productId}">この個数で取り出す</button>`);
+  document.getElementById('modal').addEventListener('click',e=>{const q=e.target.dataset.q;if(q){n=Math.max(1,Math.min(12,n+parseInt(q)));document.getElementById('qv').textContent=n;}if(e.target.dataset.qok){G.holding={productId,qty:n};closeModal();render();}});}
+function gradeMark(g){return g==='perfect'?'<span style="color:var(--ok)">✅ぴったり</span>':g==='over'?'<span style="color:var(--accent2)">⚠️揚げ過ぎ</span>':g==='under'?'<span style="color:var(--accent2)">⚠️揚げ不足</span>':'<span style="color:#999">🖤失敗</span>';}
+function openOil(i){const o=G.oil[i];let html=`<h3>🛢 油槽カゴ${i+1}</h3>`;
+  if(o.phase==='empty'){html+=`<div class="muted">空です。冷凍庫から取り出して置きましょう。</div>`;}
+  else if(o.phase==='raw'){const needNet=o.batches.some(b=>prod(b.productId).net);
+    html+=`<div class="row" style="margin-bottom:8px">${o.batches.map(b=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span> ${prod(b.productId).name}×${b.qty}</span>`).join('')}</div>
+      <button class="btn ${o.net?'sec':''}" style="width:100%;margin-bottom:8px" data-oilnet="${i}">${o.net?'✅ 網セット済み（外す）':'🕸 網をセットする'}</button>
+      <button class="btn" style="width:100%;margin-bottom:8px" data-oilfry="${i}">🔥 揚げる（調理ボタン選択）</button>
+      <button class="btn sec" style="width:100%" data-oiltake="${i}">↩︎ 取り出して手持ちに戻す</button>`;
+    if(needNet&&!o.net)html+=`<div class="muted" style="color:var(--bad);margin-top:8px">⚠️ 網が必要な商品です。</div>`;
+  }else if(o.phase==='frying'){const rem=o.timer-o.elapsed;
+    html+=`<div class="center" style="font-size:28px;font-weight:900;color:var(--accent)">残り ${fmt(rem)}</div>
+      <div class="row" style="margin:8px 0">${o.batches.map(b=>{const ck=o.elapsed-b.addedAt;return `<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} <span class="muted">(${fmt(ck)}経過)</span></span>`;}).join('')}</div>
+      <div class="muted" style="margin-bottom:8px">💡 同時調理：冷凍庫から取り出して、この油槽をタップで追加投入できます（前後15秒でセーフ）</div>
+      <button class="btn bad" style="width:100%" data-pullnow="${i}">今すぐ引き上げる</button>`;
+  }else if(o.phase==='done'){
+    html+=`<div class="row" style="margin:8px 0">${o.batches.map(b=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} ${gradeMark(b.grade)}</span>`).join('')}</div>
+      <button class="btn ok" style="width:100%" data-todrain="${i}">💨 油切り${i+1}へ移す</button>`;
+  }else if(o.phase==='burnt'){html+=`<div class="muted" style="margin:8px 0">🖤 黒焦げ／失敗…</div><button class="btn bad" style="width:100%" data-oildiscard="${i}">廃棄する（-5）</button>`;}
+  html+=`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="closemodal">閉じる</button>`;openModal(html);}
+function openPad(i){
+  const cell=(k,v)=>{const b=settings.buttons[k]&&settings.buttons[k][v];
+    return b?`<button class="fbtn ${v}" data-fry="${i}" data-time="${b.time}" data-temp="${b.temp}"><span class="fv">${VLAB[v]}</span><span class="ft">${timeLabel(b.time)}</span><span class="fd">${b.temp}℃</span></button>`
+      :`<button class="fbtn off"><span class="fv">${VLAB[v]}</span><span class="ft">-</span><span class="fd"></span></button>`;};
+  const block=k=>`<div class="fblock2"><div class="fnum">${CIRCLED[k]}</div><div class="fvcol">${cell(k,'double')}${cell(k,'normal')}${cell(k,'small')}</div></div>`;
+  openModal(`<h3>🔥 調理ボタンを押す</h3><div class="muted" style="margin-bottom:8px">商品に合った時間・温度を選びます（前後15秒でセーフ／ズレるほど減点）</div>
+    <div class="fpad2"><div class="fcol">${['1','2','3','4','5'].map(block).join('')}</div><div class="fcol">${['6','7','8','9','0'].map(block).join('')}</div></div>
+    <button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">やめる</button>`);}
+function openDrain(i){const d=G.drain[i];let html=`<h3>💨 油切り${i+1}</h3>`;
+  if(d.phase==='ready'){html+=`<div class="muted" style="color:var(--ok);margin:8px 0">油切り完了！バットへ移して🗄什器で陳列します。</div><button class="btn ok" style="width:100%" data-todbat="${i}">🍱 バットへ移す</button>`;}
+  else if(d.phase==='draining'){html+=`<div class="muted" style="margin-top:8px">油切り中… 残り ${fmt(d.left)}</div>`;}
+  else if(d.phase==='rawhold'){html+=`<div class="muted" style="margin:8px 0">未調理です（陳列不可）</div><button class="btn sec" style="width:100%" data-todbat="${i}">バットへ移す</button>`;}
+  else html+='<div class="muted">空です</div>';
+  html+=`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="closemodal">閉じる</button>`;openModal(html);}
+function openBat(){const b=G.bat;
+  let html=`<h3>🍱 バット</h3>`;
+  html+=b.items.length?`<div class="row" style="margin-bottom:8px">${b.items.map(it=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(it.productId).icon}</span>${prod(it.productId).name}×${it.qty}</span>`).join('')}</div><button class="btn ok" style="width:100%;margin-bottom:8px" data-act="toshelf">🗄 什器へ運んで陳列</button><button class="btn sec" style="width:100%" data-batpick="1">↩︎ 1つ手持ちに取る</button>`:'<div class="muted">空です</div>';
+  html+=`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="closemodal">閉じる</button>`;
+  openModal(html);
+  document.getElementById('modal').addEventListener('click',e=>{if(e.target.dataset.batpick){if(b.items.length)G.holding=b.items.pop();closeModal();render();}});}
+function placeHolding(target,i){if(!G.holding)return;
+  if(target==='oil'){const o=G.oil[i];
+    if(o.phase==='empty'||o.phase==='raw'){o.batches.push({...G.holding,addedAt:0});o.phase='raw';}
+    else if(o.phase==='frying'){o.batches.push({...G.holding,addedAt:o.elapsed});toast('追加投入！');}
+    else{toast('このカゴは使用中です');return;}}
+  else if(target==='drain'){const d=G.drain[i];if(d.phase!=='empty'){toast('油切りは使用中です');return;}d.items.push({...G.holding});d.phase='rawhold';}
+  else if(target==='bat'){G.bat.items.push({...G.holding});}
+  G.holding=null;render();}
+
+/* ============ 進行 ============ */
+function startGame(){G=newGame();chefAt=null;selBat=null;screen='game';render();clearInterval(timer);timer=setInterval(tick,1000);}
+function judgeTank(o){
+  o.batches.forEach(b=>{const p=prod(b.productId);const actual=o.timer-b.addedAt;const diff=actual-p.fry;b.diff=diff;
+    const tempOK=o.cookTemp===p.temp,needNet=p.net,mwMiss=p.range>0&&!b.mw;
+    if((needNet&&!o.net)||!tempOK||mwMiss||Math.abs(diff)>90){b.grade='fail';b.pts=-5;}
+    else if(Math.abs(diff)<=TOL){b.grade='perfect';b.pts=10;}
+    else{b.grade=diff>0?'over':'under';b.pts=Math.max(1,10-Math.ceil((Math.abs(diff)-TOL)/15)*2);}});
+  o.phase=o.batches.every(b=>b.grade==='fail')?'burnt':'done';}
+function tick(){const sp=MODES[mode].speed;G.remain-=1;
+  G.oil.forEach(o=>{if(o.phase==='frying'){o.elapsed+=sp;if(o.elapsed>=o.timer){o.elapsed=o.timer;judgeTank(o);}}});
+  G.drain.forEach(d=>{if(d.phase==='draining'){d.left-=sp;if(d.left<=0){d.phase='ready';d.left=0;}}});
+  G.mw.forEach(m=>{if(m.phase==='cooking'){m.left-=sp;if(m.left<=0){m.phase='done';m.left=0;}}});
+  if(G.remain<=0){endGame();return;}if(screen==='game'||screen==='shelf')render();}
+function fryOil(i,time,temp){const o=G.oil[i];o.timer=time;o.elapsed=0;o.cookTemp=temp;o.phase='frying';o.batches.forEach(b=>b.addedAt=0);closeModal();render();}
+function pullNow(i){const o=G.oil[i];o.timer=o.elapsed;judgeTank(o);closeModal();render();}
+function toDrain(i){const o=G.oil[i],d=G.drain[i];if(d.phase!=='empty'){toast('油切りが空いていません');return;}d.items=o.batches;d.phase='draining';d.target=300;d.left=300;G.oil[i]=oilSt();closeModal();render();}
+function drainToBat(i){G.bat.items.push(...G.drain[i].items);G.drain[i]=drainSt();closeModal();render();toast('バットへ移しました');}
+function startMw(idx){let src,b;
+  if(G.holding){src='hold';b=G.holding;}
+  else if(selBat!=null){src='bat';b=G.bat.items[selBat];}
+  else return;
+  const p=prod(b.productId);
+  if(!(p.range>0)){toast('レンジ不要の商品です');return;}
+  const m=G.mw[idx];m.batch={...b};m.phase='cooking';m.target=p.range;m.left=p.range;
+  if(src==='hold')G.holding=null;else{G.bat.items.splice(selBat,1);selBat=null;}
+  render();}
+function mwTake(idx){if(G.holding){toast('手がふさがっています。先に置いてください');return;}
+  const m=G.mw[idx],b=m.batch,p=prod(b.productId);b.mw=true;
+  if(p.fry===0){b.grade='perfect';b.pts=10;}
+  G.holding=b;G.mw[idx]=mwSt();render();toast('チン！手に持ちました');}
+function placeSlot(shelf,idx){const arr=G[shelf];if(arr[idx]){toast('埋まっています');return;}
+  let src,b;if(G.holding){src='hold';b=G.holding;}else if(selBat!=null){src='bat';b=G.bat.items[selBat];}else return;
+  const p=prod(b.productId),rawMiss=(p.range>0&&!b.mw)||(p.fry>0&&!b.grade);
+  const dg=designated(shelf,idx),home=dg&&dg.id===b.productId,bonus=home?2:0;
+  let pts,fail;
+  if(rawMiss){pts=-5;fail=true;b.grade='fail';}
+  else if(b.grade==='fail'){pts=-5;fail=true;}
+  else{pts=(b.pts!=null?b.pts:10)+bonus;fail=false;}
+  arr[idx]=b;if(src==='hold')G.holding=null;else{G.bat.items.splice(selBat,1);selBat=null;}
+  if(fail)G.burnt+=b.qty;else G.made+=b.qty;
+  G.score+=pts*b.qty;render();
+  toast(rawMiss?'未調理！ '+pts*b.qty+'点':(pts>=0?'+':'')+pts*b.qty+'点'+(home?' 定位置ボーナス！':''));}
+function endGame(){clearInterval(timer);screen='result';closeModal();render();}
+function quitGame(){clearInterval(timer);screen='home';render();}
+
+let toastT=null;
+function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t);}t.innerHTML=msg;t.style.opacity='1';clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity='0',1500);}
+
+/* ============ 入力 ============ */
+document.body.addEventListener('input',e=>{if(e.target.dataset.efield==='name'&&editing)editing.name=e.target.value;});
+document.body.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.efield&&editing){const f=el.dataset.efield;
+    if(f==='min')editing.fry=(+el.value)*60+editing.fry%60;
+    if(f==='sec')editing.fry=Math.floor(editing.fry/60)*60+(+el.value);
+    if(f==='range')editing.range=+el.value;}
+  if(el.dataset.bfield&&editingBtn){const[v,part]=el.dataset.bfield.split('-');const o=editingBtn[v];
+    if(part==='min')o.time=(+el.value)*60+o.time%60;
+    if(part==='sec')o.time=Math.floor(o.time/60)*60+(+el.value);}
+});
+document.body.addEventListener('click',e=>{
+  const t=e.target.closest('[data-mode],[data-act],[data-confirm],[data-edit],[data-del],[data-editbtn],[data-emoji],[data-temp],[data-netsel],[data-storagepick],[data-shelftype],[data-shelfslot],[data-vtoggle],[data-voff],[data-btemp],[data-st],[data-take],[data-oilnet],[data-oilfry],[data-oiltake],[data-oildiscard],[data-pullnow],[data-todrain],[data-todbat],[data-fry],[data-selbat],[data-slot],[data-mw],[data-mwdone]');
+  if(!t)return;const d=t.dataset;
+
+  if(d.mode){mode=d.mode;render();return;}
+  if(d.confirm){const yes=d.confirm==='yes';closeModal();if(yes&&pendingConfirm)pendingConfirm();pendingConfirm=null;return;}
+  if(d.emoji){editing.icon=d.emoji;renderEditModal();return;}
+  if(d.temp){editing.temp=+d.temp;renderEditModal();return;}
+  if(d.netsel){editing.net=d.netsel==='1';renderEditModal();return;}
+  if(d.storagepick){editing.storage=d.storagepick;renderEditModal();return;}
+  if(d.shelftype){editing.shelfType=d.shelftype==='none'?null:d.shelftype;editing.shelfSlot=null;renderEditModal();return;}
+  if(d.shelfslot!==undefined){editing.shelfSlot=+d.shelfslot;renderEditModal();return;}
+  if(d.vtoggle){editingBtn[d.vtoggle].on=true;renderBtnModal();return;}
+  if(d.voff){editingBtn[d.voff].on=false;renderBtnModal();return;}
+  if(d.btemp){editingBtn[d.btemp].temp=+d.tval;renderBtnModal();return;}
+
+  if(d.act){switch(d.act){
+    case 'start':startGame();break;
+    case 'home':clearInterval(timer);screen='home';closeModal();render();break;
+    case 'settings':screen='settings';render();break;
+    case 'rank':screen='rank';render();break;
+    case 'ref':openRef();break;
+    case 'quit':askConfirm('中断してホームに戻りますか？',quitGame);break;
+    case 'drop':G.holding=null;render();break;
+    case 'closemodal':editing=null;editingBtn=null;closeModal();break;
+    case 'addprod':editProduct(null);break;
+    case 'saveprod':saveProduct();break;
+    case 'savebtn':{const eb=editingBtn;const nb={normal:eb.normal.on?{time:eb.normal.time,temp:eb.normal.temp}:null,double:eb.double.on?{time:eb.double.time,temp:eb.double.temp}:null,small:eb.small.on?{time:eb.small.time,temp:eb.small.temp}:null};settings.buttons[eb.key]=(nb.normal||nb.double||nb.small)?nb:null;saveSettings();editingBtn=null;closeModal();render();toast('保存しました');break;}
+    case 'reset':askConfirm('設定を初期状態に戻します。よろしいですか？',()=>{settings={products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),buttons:JSON.parse(JSON.stringify(DEFAULT_BUTTONS))};saveSettings();render();toast('初期化しました');});break;
+    case 'tokitchen':screen='game';render();break;
+    case 'toshelf':selBat=null;closeModal();screen='shelf';render();break;
+    case 'savescore':{const name=(document.getElementById('pname').value||'ゲスト').slice(0,12);const r=loadRank();r.push({name,mode,score:G.score,made:G.made,date:Date.now()});saveRank(r);screen='rank';render();break;}
+  }return;}
+
+  if(d.edit){editProduct(d.edit);return;}
+  if(d.del){askConfirm('この商品を削除しますか？',()=>{settings.products=settings.products.filter(p=>p.id!==d.del);saveSettings();render();});return;}
+  if(d.editbtn!==undefined){editBtn(d.editbtn);return;}
+
+  if(d.st){const i=+d.i;moveChef(d.st==='freezer'?d.k:d.st==='oil'?'oil'+i:d.st==='drain'?'drain'+i:d.st);
+    if(d.st==='freezer'){if(G.holding){toast('手持ちを先に置いてください');render();return;}openStorage(d.k);return;}
+    if(d.st==='oil'){if(G.holding){placeHolding('oil',i);return;}if(G.oil[i].phase!=='empty')openOil(i);else render();return;}
+    if(d.st==='drain'){if(G.holding){placeHolding('drain',i);return;}if(G.drain[i].phase!=='empty')openDrain(i);else render();return;}
+    if(d.st==='bat'){if(G.holding){placeHolding('bat',i);return;}openBat();return;}
+    if(d.st==='shelf'){screen='shelf';render();return;}
+  }
+  if(d.take){openQty(d.take);return;}
+  if(d.oilnet!==undefined){const i=+d.oilnet;G.oil[i].net=!G.oil[i].net;openOil(i);return;}
+  if(d.oilfry!==undefined){openPad(+d.oilfry);return;}
+  if(d.fry!==undefined){fryOil(+d.fry,+d.time,+d.temp);return;}
+  if(d.pullnow!==undefined){pullNow(+d.pullnow);return;}
+  if(d.oiltake!==undefined){const i=+d.oiltake,o=G.oil[i];if(o.batches.length)G.holding=o.batches.pop();if(!o.batches.length)G.oil[i]=oilSt();closeModal();render();return;}
+  if(d.oildiscard!==undefined){const i=+d.oildiscard;G.burnt+=G.oil[i].batches.reduce((s,b)=>s+b.qty,0);G.score=Math.max(0,G.score-5);G.oil[i]=oilSt();closeModal();render();return;}
+  if(d.todrain!==undefined){toDrain(+d.todrain);return;}
+  if(d.todbat!==undefined){drainToBat(+d.todbat);return;}
+  if(d.selbat!==undefined){selBat=selBat===+d.selbat?null:+d.selbat;render();return;}
+  if(d.slot!==undefined){placeSlot(d.slot,+d.idx);return;}
+  if(d.mw!==undefined){startMw(+d.mw);return;}
+  if(d.mwdone!==undefined){mwTake(+d.mwdone);return;}
+});
+
+render();
+
+/* PWA: サービスワーカー登録（GitHub Pages用。失敗しても無視） */
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+</script>
