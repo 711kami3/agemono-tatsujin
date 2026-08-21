@@ -295,7 +295,8 @@ function renderHome(){
      <button class="btn sec" style="flex:1" data-act="settings">⚙️ 店舗設定</button>
      <button class="btn sec" style="flex:1" data-act="ref">📋 揚げ物一覧</button>
      <button class="btn sec" style="flex:1" data-act="rank">🏆 ランキング</button>
-   </div>`;
+   </div>
+   <button class="btn sec" style="width:100%;margin-top:8px" data-act="help">📖 遊び方（説明書）</button>`;
 }
 
 /* ---------- 設定 ---------- */
@@ -377,7 +378,7 @@ function renderGame(){
      ${Object.keys(LAYOUT).map(tileHTML).join('')}
      <div class="chef" id="chef"><div class="body">🧑‍🍳</div>${chef}</div>
    </div>
-   ${G.holding?`<div class="holdbar"><div class="holdbox"><div>🖐 <span class="ic2">${prod(G.holding.productId).icon}</span> <b>${prod(G.holding.productId).name}</b> ×${G.holding.qty}</div><button class="btn ghost sm" data-act="drop">戻す</button></div></div>`:'<div class="holdbar"><div class="muted center" style="font-size:12px;padding:4px">器具をタップ → 揚げ中の油槽に手持ちを入れれば同時調理！</div></div>'}`;
+   ${G.holding?`<div class="holdbar"><div class="holdbox"><div>🖐 <span class="ic2">${prod(G.holding.productId).icon}</span> <b>${prod(G.holding.productId).name}</b> ×${G.holding.qty}</div><button class="btn ghost sm" data-act="drop">戻す</button></div></div>`:''}`;
   const c=document.getElementById('chef'),p=chefAt||{l:44,t:36};c.style.left=p.l+'%';c.style.top=p.t+'%';
 }
 function moveChef(key){chefAt=standPoint(key);}
@@ -410,13 +411,11 @@ function renderShelf(){
      <div class="pill time">⏱ ${fmt(G.remain)}</div><div class="pill score">★ ${G.score}</div></div>
    <div class="card" style="margin-top:8px;padding:12px">
      <b>🍱 バットの商品</b>
-     <div class="muted" style="margin:2px 0 4px">タップで選び、什器の空き（緑＝定位置）に置くと陳列＆スコア。レンジ商品はレンジへ。</div>
-     <div class="batrow">${G.bat.items.length?G.bat.items.map((b,i)=>`<div class="batchip ${selBat===i?'on':''}" data-selbat="${i}"><span class="ic2">${prod(b.productId).icon}</span> ${prod(b.productId).name}×${b.qty}${b.mw?' <span style="color:#9b5cff;font-size:11px">🔥済</span>':''}</div>`).join(''):'<span class="muted">空です。厨房で油切り完了 → バットへ移してください。</span>'}</div>
+     <div class="batrow">${G.bat.items.length?G.bat.items.map((b,i)=>`<div class="batchip ${selBat===i?'on':''}" data-selbat="${i}"><span class="ic2">${prod(b.productId).icon}</span> ${prod(b.productId).name}×${b.qty}${b.mw?' <span style="color:#9b5cff;font-size:11px">🔥済</span>':''}</div>`).join(''):'<span class="muted">空</span>'}</div>
    </div>
    <div class="card" style="padding:12px;margin-bottom:12px">
      <b>📟 電子レンジ</b>
-     <div class="muted" style="margin:2px 0 6px">レンジが必要な商品を選んで加熱。→ 揚げる商品はこの後厨房へ／レンジのみは什器へ。</div>
-     <div class="mwrow">${mwSlotHTML(0)}${mwSlotHTML(1)}</div>
+     <div class="mwrow" style="margin-top:6px">${mwSlotHTML(0)}${mwSlotHTML(1)}</div>
    </div>
    <div class="rack warm"><div class="rt warm">♨️ 加温什器（4段 × 4列 = 16）</div>${rackHTML('warm',4)}</div>
    <div class="rack room"><div class="rt room">🌡 常温什器（4段 × 2列 = 8）</div>${rackHTML('room',2)}</div>
@@ -451,6 +450,21 @@ function openRef(){
    <div class="muted" style="margin-top:8px">r=レンジ　a=あみ(網)　ra=レンジとあみ</div>
    <button class="btn ghost" style="width:100%;margin-top:12px" data-act="closemodal">閉じる</button>`);
 }
+
+/* 遊び方（説明書） */
+function openHelp(){openModal(`<h3>📖 遊び方</h3>
+  <div style="line-height:1.75;font-size:13.5px">
+    <b style="color:var(--accent)">■ 目的</b><br>制限時間内に、できるだけ多くの揚げ物を正しく作って什器に陳列し、スコアを稼ぎます。<br><br>
+    <b style="color:var(--accent)">■ 基本の流れ</b><br>① 冷凍庫の扉をタップ → 商品を取り出す（手持ち）<br>② 油槽カゴをタップして置く<br>③ 網が必要な商品は「網をセット」<br>④「揚げる」→ 調理ボタンを押す<br>⑤ 揚がったら油切りへ（5分）<br>⑥ バットへ移す<br>⑦ 🗄什器へ運んで空きバットに陳列<br><br>
+    <b style="color:var(--accent)">■ 調理ボタン</b><br>商品に合った「時間・温度」を選びます（左からボタン番号／倍数・基本・少数）。<br>・前後15秒 ＝ ぴったり（満点）<br>・ズレるほど減点／大きくズレると失敗（黒焦げ）<br><br>
+    <b style="color:var(--accent)">■ 同時調理</b><br>揚げている油槽に、別の商品を手持ちで入れると追加投入できます。<br>残り時間が「その商品の必要時間」になったタイミングで入れると成功。<br><br>
+    <b style="color:var(--accent)">■ 網（アミ）</b><br>網が必要な商品は、揚げる前に網をセット。忘れると黒焦げで失敗します。<br><br>
+    <b style="color:var(--accent)">■ 電子レンジ</b><br>🗄什器画面の電子レンジで加熱します。レンジが必要な商品は先に加熱（レンジ→揚げの商品も）。<br>「取り出す」と手持ちになり、バット・油槽・什器など好きな場所へ置けます。<br><br>
+    <b style="color:var(--accent)">■ 什器の定位置</b><br>商品ごとに決めた定位置（緑わく）に置くとボーナス点。<br><br>
+    <b style="color:var(--accent)">■ モード</b><br>イージー＝等速／ノーマル＝2倍速／ハード＝10倍速。速いほど短時間で高得点を狙えます。<br><br>
+    <span class="muted">※ 商品・調理ボタン・什器の定位置は「⚙️店舗設定」で変更できます。早見表は「📋揚げ物一覧」。</span>
+  </div>
+  <button class="btn ghost" style="width:100%;margin-top:14px" data-act="closemodal">閉じる</button>`);}
 
 /* 商品編集 */
 function editProduct(id){editing=id?JSON.parse(JSON.stringify(prod(id))):{id:'p'+Date.now(),name:'',icon:'🍗',fry:180,temp:170,net:false,storage:'A1',range:0,shelfType:'warm',shelfSlot:null};openModal('');renderEditModal();}
@@ -521,7 +535,6 @@ function openOil(i){const o=G.oil[i];let html=`<h3>🛢 油槽カゴ${i+1}</h3>`
   }else if(o.phase==='frying'){const rem=o.timer-o.elapsed;
     html+=`<div class="center" style="font-size:28px;font-weight:900;color:var(--accent)">残り ${fmt(rem)}</div>
       <div class="row" style="margin:8px 0">${o.batches.map(b=>{const ck=o.elapsed-b.addedAt;return `<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} <span class="muted">(${fmt(ck)}経過)</span></span>`;}).join('')}</div>
-      <div class="muted" style="margin-bottom:8px">💡 同時調理：冷凍庫から取り出して、この油槽をタップで追加投入できます（前後15秒でセーフ）</div>
       <button class="btn bad" style="width:100%" data-pullnow="${i}">今すぐ引き上げる</button>`;
   }else if(o.phase==='done'){
     html+=`<div class="row" style="margin:8px 0">${o.batches.map(b=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} ${gradeMark(b.grade)}</span>`).join('')}</div>
@@ -530,10 +543,10 @@ function openOil(i){const o=G.oil[i];let html=`<h3>🛢 油槽カゴ${i+1}</h3>`
   html+=`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="closemodal">閉じる</button>`;openModal(html);}
 function openPad(i){
   const cell=(k,v)=>{const b=settings.buttons[k]&&settings.buttons[k][v];
-    return b?`<button class="fbtn ${v}" data-fry="${i}" data-time="${b.time}" data-temp="${b.temp}"><span class="fv">${VLAB[v]}</span><span class="ft">${timeLabel(b.time)}</span><span class="fd">${b.temp}℃</span></button>`
+    return b?`<button class="fbtn ${v}" data-fry="${i}" data-ftime="${b.time}" data-ftemp="${b.temp}"><span class="fv">${VLAB[v]}</span><span class="ft">${timeLabel(b.time)}</span><span class="fd">${b.temp}℃</span></button>`
       :`<button class="fbtn off"><span class="fv">${VLAB[v]}</span><span class="ft">-</span><span class="fd"></span></button>`;};
   const block=k=>`<div class="fblock2"><div class="fnum">${CIRCLED[k]}</div><div class="fvcol">${cell(k,'double')}${cell(k,'normal')}${cell(k,'small')}</div></div>`;
-  openModal(`<h3>🔥 調理ボタンを押す</h3><div class="muted" style="margin-bottom:8px">商品に合った時間・温度を選びます（前後15秒でセーフ／ズレるほど減点）</div>
+  openModal(`<h3>🔥 調理ボタンを押す</h3>
     <div class="fpad2"><div class="fcol">${['1','2','3','4','5'].map(block).join('')}</div><div class="fcol">${['6','7','8','9','0'].map(block).join('')}</div></div>
     <button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">やめる</button>`);}
 function openDrain(i){const d=G.drain[i];let html=`<h3>💨 油切り${i+1}</h3>`;
@@ -623,15 +636,15 @@ document.body.addEventListener('click',e=>{
 
   if(d.mode){mode=d.mode;render();return;}
   if(d.confirm){const yes=d.confirm==='yes';closeModal();if(yes&&pendingConfirm)pendingConfirm();pendingConfirm=null;return;}
-  if(d.emoji){editing.icon=d.emoji;renderEditModal();return;}
-  if(d.temp){editing.temp=+d.temp;renderEditModal();return;}
-  if(d.netsel){editing.net=d.netsel==='1';renderEditModal();return;}
-  if(d.storagepick){editing.storage=d.storagepick;renderEditModal();return;}
-  if(d.shelftype){editing.shelfType=d.shelftype==='none'?null:d.shelftype;editing.shelfSlot=null;renderEditModal();return;}
-  if(d.shelfslot!==undefined){editing.shelfSlot=+d.shelfslot;renderEditModal();return;}
-  if(d.vtoggle){editingBtn[d.vtoggle].on=true;renderBtnModal();return;}
-  if(d.voff){editingBtn[d.voff].on=false;renderBtnModal();return;}
-  if(d.btemp){editingBtn[d.btemp].temp=+d.tval;renderBtnModal();return;}
+  if(d.emoji&&editing){editing.icon=d.emoji;renderEditModal();return;}
+  if(d.temp&&editing){editing.temp=+d.temp;renderEditModal();return;}
+  if(d.netsel&&editing){editing.net=d.netsel==='1';renderEditModal();return;}
+  if(d.storagepick&&editing){editing.storage=d.storagepick;renderEditModal();return;}
+  if(d.shelftype&&editing){editing.shelfType=d.shelftype==='none'?null:d.shelftype;editing.shelfSlot=null;renderEditModal();return;}
+  if(d.shelfslot!==undefined&&editing){editing.shelfSlot=+d.shelfslot;renderEditModal();return;}
+  if(d.vtoggle&&editingBtn){editingBtn[d.vtoggle].on=true;renderBtnModal();return;}
+  if(d.voff&&editingBtn){editingBtn[d.voff].on=false;renderBtnModal();return;}
+  if(d.btemp&&editingBtn){editingBtn[d.btemp].temp=+d.tval;renderBtnModal();return;}
 
   if(d.act){switch(d.act){
     case 'start':startGame();break;
@@ -639,6 +652,7 @@ document.body.addEventListener('click',e=>{
     case 'settings':screen='settings';render();break;
     case 'rank':screen='rank';render();break;
     case 'ref':openRef();break;
+    case 'help':openHelp();break;
     case 'quit':askConfirm('中断してホームに戻りますか？',quitGame);break;
     case 'drop':G.holding=null;render();break;
     case 'closemodal':editing=null;editingBtn=null;closeModal();break;
@@ -665,7 +679,7 @@ document.body.addEventListener('click',e=>{
   if(d.take){openQty(d.take);return;}
   if(d.oilnet!==undefined){const i=+d.oilnet;G.oil[i].net=!G.oil[i].net;openOil(i);return;}
   if(d.oilfry!==undefined){openPad(+d.oilfry);return;}
-  if(d.fry!==undefined){fryOil(+d.fry,+d.time,+d.temp);return;}
+  if(d.fry!==undefined){fryOil(+d.fry,+d.ftime,+d.ftemp);return;}
   if(d.pullnow!==undefined){pullNow(+d.pullnow);return;}
   if(d.oiltake!==undefined){const i=+d.oiltake,o=G.oil[i];if(o.batches.length)G.holding=o.batches.pop();if(!o.batches.length)G.oil[i]=oilSt();closeModal();render();return;}
   if(d.oildiscard!==undefined){const i=+d.oildiscard;G.burnt+=G.oil[i].batches.reduce((s,b)=>s+b.qty,0);G.score=Math.max(0,G.score-5);G.oil[i]=oilSt();closeModal();render();return;}
