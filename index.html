@@ -228,7 +228,11 @@
 
 <script>
 /* ============ 定義 ============ */
-const LS_SET='agemono_settings_v7', LS_RANK='agemono_rank_v7';
+/* 保存キーは固定。スキーマ変更時もマイグレーションで設定を維持する（バージョンで消さない） */
+const LS_SET='agemono_settings', LS_RANK='agemono_rank';
+const OLD_SET_KEYS=['agemono_settings_v7','agemono_settings_v6','agemono_settings_v5'];
+const OLD_RANK_KEYS=['agemono_rank_v7','agemono_rank_v6','agemono_rank_v5'];
+const SCHEMA=1;
 const STORAGE_LABELS={A1:'冷凍A-扉1',A2:'冷凍A-扉2',B1:'冷凍B-扉3',B2:'冷凍B-扉4',fridge:'冷蔵庫'};
 const EMOJIS=['🍗','🍢','🌭','🥔','🍔','🧆','🐙','🦐','🍤','🧀','🌶️','🍟','🥟','🍙','🍩','🥐'];
 const CIRCLED={'1':'①','2':'②','3':'③','4':'④','5':'⑤','6':'⑥','7':'⑦','8':'⑧','9':'⑨','0':'⓪'};
@@ -273,10 +277,34 @@ const MODES={
   hard:  {name:'ハード',   speed:4, limit:900,  desc:'4倍速 / 15分'},
 };
 
-function loadSettings(){try{const s=JSON.parse(localStorage.getItem(LS_SET));if(s&&s.products&&s.buttons)return s;}catch(e){}
-  return {products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),buttons:JSON.parse(JSON.stringify(DEFAULT_BUTTONS))};}
-function saveSettings(){localStorage.setItem(LS_SET,JSON.stringify(settings));}
-function loadRank(){try{return JSON.parse(localStorage.getItem(LS_RANK))||[];}catch(e){return[];}}
+/* --- マイグレーション：古い設定でも不足項目を補って現行スキーマに揃える（値は上書きしない） --- */
+function migrateProduct(p){p=p||{};return {
+  id:p.id||('p'+Date.now()+Math.floor(Math.random()*1e4)),
+  name:p.name||'名称未設定', icon:p.icon||'🍗', img:p.img||null,
+  fry:(typeof p.fry==='number')?p.fry:180, temp:(typeof p.temp==='number')?p.temp:170,
+  net:!!p.net, storage:p.storage||'A1', range:(typeof p.range==='number')?p.range:0,
+  shelfType:(p.shelfType===undefined)?'warm':p.shelfType,
+  shelfSlot:(typeof p.shelfSlot==='number')?p.shelfSlot:null,
+  goal:(typeof p.goal==='number')?p.goal:0 };}
+function migrateButtons(b){b=b||{};const out={};BTN_KEYS.forEach(k=>{const v=b[k];
+  if(!v){out[k]=null;return;}
+  const nb={normal:v.normal?{time:+v.normal.time,temp:+v.normal.temp}:null,
+            double:v.double?{time:+v.double.time,temp:+v.double.temp}:null,
+            small: v.small ?{time:+v.small.time, temp:+v.small.temp }:null};
+  out[k]=(nb.normal||nb.double||nb.small)?nb:null;});return out;}
+function migrateSettings(s){return {ver:SCHEMA,products:(s&&s.products||[]).map(migrateProduct),buttons:migrateButtons(s&&s.buttons)};}
+function loadSettings(){
+  let raw=null;try{raw=JSON.parse(localStorage.getItem(LS_SET));}catch(e){}
+  if(raw&&raw.products&&raw.buttons)return migrateSettings(raw);
+  // 旧バージョンキーがあれば引き継ぐ（新→古の順）
+  for(const k of OLD_SET_KEYS){try{const o=JSON.parse(localStorage.getItem(k));
+    if(o&&o.products&&o.buttons){const m=migrateSettings(o);localStorage.setItem(LS_SET,JSON.stringify(m));return m;}}catch(e){}}
+  const def=migrateSettings({products:DEFAULT_PRODUCTS,buttons:DEFAULT_BUTTONS});
+  localStorage.setItem(LS_SET,JSON.stringify(def));return def;}
+function saveSettings(){settings.ver=SCHEMA;localStorage.setItem(LS_SET,JSON.stringify(settings));}
+function loadRank(){try{const r=JSON.parse(localStorage.getItem(LS_RANK));if(Array.isArray(r))return r;}catch(e){}
+  for(const k of OLD_RANK_KEYS){try{const o=JSON.parse(localStorage.getItem(k));if(Array.isArray(o)&&o.length){localStorage.setItem(LS_RANK,JSON.stringify(o));return o;}}catch(e){}}
+  return [];}
 function saveRank(r){localStorage.setItem(LS_RANK,JSON.stringify(r));}
 
 /* ============ 状態 ============ */
@@ -781,7 +809,7 @@ document.body.addEventListener('click',e=>{
     case 'addprod':editProduct(null);break;
     case 'saveprod':saveProduct();break;
     case 'savebtn':{const eb=editingBtn;const nb={normal:eb.normal.on?{time:eb.normal.time,temp:eb.normal.temp}:null,double:eb.double.on?{time:eb.double.time,temp:eb.double.temp}:null,small:eb.small.on?{time:eb.small.time,temp:eb.small.temp}:null};settings.buttons[eb.key]=(nb.normal||nb.double||nb.small)?nb:null;saveSettings();editingBtn=null;closeModal();render();toast('保存しました');break;}
-    case 'reset':askConfirm('設定を初期状態に戻します。よろしいですか？',()=>{settings={products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),buttons:JSON.parse(JSON.stringify(DEFAULT_BUTTONS))};saveSettings();render();toast('初期化しました');});break;
+    case 'reset':askConfirm('設定を初期状態に戻します。今の設定は消えます。よろしいですか？',()=>{settings=migrateSettings({products:DEFAULT_PRODUCTS,buttons:DEFAULT_BUTTONS});saveSettings();render();toast('初期化しました');});break;
     case 'tokitchen':screen='game';render();break;
     case 'toshelf':selBat=null;closeModal();screen='shelf';render();break;
     case 'openbatsel':openBatSel();break;
