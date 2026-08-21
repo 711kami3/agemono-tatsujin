@@ -224,6 +224,11 @@
   .mpslot.taken{background:#f3e7d4;color:#b49a7c}
 </style>
 
+<!-- クラウド同期用（GitHub Pages公開版で有効。Artifactやオフラインでは読み込まれず、ローカル保存で動作） -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
 <div id="app"></div>
 
 <script>
@@ -301,11 +306,47 @@ function loadSettings(){
     if(o&&o.products&&o.buttons){const m=migrateSettings(o);localStorage.setItem(LS_SET,JSON.stringify(m));return m;}}catch(e){}}
   const def=migrateSettings({products:DEFAULT_PRODUCTS,buttons:DEFAULT_BUTTONS});
   localStorage.setItem(LS_SET,JSON.stringify(def));return def;}
-function saveSettings(){settings.ver=SCHEMA;localStorage.setItem(LS_SET,JSON.stringify(settings));}
+function saveSettings(){settings.ver=SCHEMA;localStorage.setItem(LS_SET,JSON.stringify(settings));cloudPushSettings();}
 function loadRank(){try{const r=JSON.parse(localStorage.getItem(LS_RANK));if(Array.isArray(r))return r;}catch(e){}
   for(const k of OLD_RANK_KEYS){try{const o=JSON.parse(localStorage.getItem(k));if(Array.isArray(o)&&o.length){localStorage.setItem(LS_RANK,JSON.stringify(o));return o;}}catch(e){}}
   return [];}
-function saveRank(r){localStorage.setItem(LS_RANK,JSON.stringify(r));}
+function saveRank(r){localStorage.setItem(LS_RANK,JSON.stringify(r));cloudPushRanks(r);}
+
+/* ============ クラウド同期（Firebase・店舗コード方式） ============ */
+const firebaseConfig={apiKey:"AIzaSyBeCMW9k-B2eV0568A69KS4rNxeXYMCJyY",authDomain:"sencho-kanri.firebaseapp.com",projectId:"sencho-kanri",storageBucket:"sencho-kanri.firebasestorage.app",messagingSenderId:"493014371334",appId:"1:493014371334:web:4871bea3f31f60bd714787"};
+let fbReady=false, fbAuth=null, fbDb=null, fbUser=null, cloudActive=false, applyingRemote=false, unsubStore=null;
+let storeCode=localStorage.getItem('agemono_store')||'';
+function cloudInit(){if(fbReady||!window.firebase)return;
+  try{ if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    fbAuth=firebase.auth(); fbDb=firebase.firestore(); fbReady=true;
+    fbAuth.onAuthStateChanged(u=>{fbUser=u; if(u&&storeCode)startCloud();});
+    fbAuth.signInAnonymously().catch(e=>{});
+  }catch(e){}}
+function storeRef(){return fbDb.collection('stores').doc(storeCode).collection('agemono').doc('config');}
+function startCloud(){if(!fbReady||!fbUser||!storeCode)return;cloudActive=true;
+  if(unsubStore){unsubStore();unsubStore=null;}
+  try{unsubStore=storeRef().onSnapshot(snap=>{
+      if(!snap.exists){try{storeRef().set({settings:settings,ranks:loadRank(),updatedAt:Date.now()});}catch(e){}return;}
+      const d=snap.data();applyingRemote=true;
+      try{ if(d.settings){settings=migrateSettings(d.settings);localStorage.setItem(LS_SET,JSON.stringify(settings));}
+           if(Array.isArray(d.ranks)){localStorage.setItem(LS_RANK,JSON.stringify(d.ranks));} }catch(e){}
+      applyingRemote=false;
+      if(!document.getElementById('modal')&&(screen==='home'||screen==='settings'||screen==='rank'))render();
+    },e=>{cloudActive=false;});
+  }catch(e){cloudActive=false;}}
+function cloudPush(obj){if(cloudActive&&!applyingRemote&&fbReady){try{storeRef().set(Object.assign({updatedAt:Date.now()},obj),{merge:true});}catch(e){}}}
+function cloudPushSettings(){cloudPush({settings:settings});}
+function cloudPushRanks(r){cloudPush({ranks:r});}
+function setStoreCode(code){storeCode=(code||'').trim();localStorage.setItem('agemono_store',storeCode);
+  if(storeCode){cloudInit();if(fbReady&&fbUser)startCloud();}
+  else{cloudActive=false;if(unsubStore){unsubStore();unsubStore=null;}}}
+function openStore(){const canCloud=!!window.firebase;
+  openModal(`<h3>☁️ クラウド同期（店舗コード）</h3>
+    <div class="muted" style="margin-bottom:10px">同じ「店舗コード（合言葉）」を入れた端末どうしで、商品設定・調理ボタン・ランキングが共有されます。店舗ごとに好きな英数字を決めてください（例: kofu-kamiishida）。</div>
+    <input id="f_store" value="${storeCode}" placeholder="店舗コード（英数字）">
+    <div class="row" style="margin-top:12px"><button class="btn ok" style="flex:1" data-act="savestore">保存して同期</button>${storeCode?'<button class="btn bad" data-act="clearstore">解除</button>':''}</div>
+    <div class="muted" style="margin-top:10px;font-size:11px">${canCloud?(cloudActive?'✅ 同期中: '+storeCode:'コードを入れて保存すると同期を開始します'):'⚠️ この画面ではクラウド利用不可。GitHub Pages公開版（オンライン）で有効になります。'}</div>
+    <button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">閉じる</button>`);}
 
 /* ============ 状態 ============ */
 let settings=loadSettings();
@@ -354,7 +395,10 @@ function render(){({home:renderHome,settings:renderSettings,rank:renderRank,game
 function renderHome(){
   const r=loadRank().filter(x=>x.mode===mode).sort((a,b)=>b.score-a.score)[0];
   app.innerHTML=`
-   <div style="text-align:right;margin-top:4px"><button class="btn ghost sm" data-act="sound">${soundOn?'🔊 音 ON':'🔇 音 OFF'}</button></div>
+   <div class="row" style="justify-content:flex-end;gap:6px;margin-top:4px">
+     <button class="btn ghost sm" data-act="store">☁️ ${storeCode?storeCode:'クラウド同期'}</button>
+     <button class="btn ghost sm" data-act="sound">${soundOn?'🔊 音 ON':'🔇 音 OFF'}</button>
+   </div>
    <div class="title">揚げ物の<span class="b">達人</span></div>
    <div class="sub">🍗 セブンの揚げ物シミュレーター 🍗</div>
    <div class="card">
@@ -797,6 +841,9 @@ document.body.addEventListener('click',e=>{
     case 'home':clearInterval(timer);stopBGM();screen='home';closeModal();render();break;
     case 'ffwd':fastForward();break;
     case 'sound':soundOn=!soundOn;localStorage.setItem('agemono_sound',soundOn?'on':'off');if(!soundOn)stopBGM();else if(screen==='game'||screen==='shelf')startBGM();render();break;
+    case 'store':openStore();break;
+    case 'savestore':{const c=(document.getElementById('f_store').value||'').trim();setStoreCode(c);closeModal();render();toast(c?'クラウド同期を設定しました':'同期を解除しました');break;}
+    case 'clearstore':setStoreCode('');closeModal();render();toast('クラウド同期を解除しました');break;
     case 'settings':screen='settings';render();break;
     case 'rank':screen='rank';render();break;
     case 'ref':openRef();break;
@@ -847,6 +894,7 @@ document.body.addEventListener('click',e=>{
 });
 
 render();
+if(storeCode)cloudInit(); // 店舗コード設定済みなら同期を開始
 
 /* PWA: サービスワーカー登録（GitHub Pages用。失敗しても無視） */
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
