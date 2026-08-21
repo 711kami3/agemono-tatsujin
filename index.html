@@ -133,6 +133,15 @@
   .batrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
   .batchip{background:#fff;border:3px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px;cursor:pointer;display:flex;align-items:center;gap:4px;font-weight:700}
   .batchip.on{border-color:var(--accent);background:#fff0dd;color:var(--accent)}
+  /* 什器コンパクト表示 */
+  .rack.cmp{padding:8px;margin-bottom:8px}
+  .rack.cmp .rt{font-size:12.5px;margin-bottom:5px}
+  .rack.cmp .rackrow{gap:4px;margin-bottom:4px}
+  .rack.cmp .slot{min-height:40px}
+  .rack.cmp .slot .ic2{font-size:17px}
+  .rack.cmp .slot .snm{font-size:8.5px}
+  .rack.cmp .mwslot{min-height:50px;font-size:10px}
+  .rack.cmp .mwslot .ic2{font-size:18px}
 
   .ov{position:fixed;inset:0;background:rgba(60,40,20,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
   .sheet{background:var(--panel);border:2px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;padding:16px 14px 26px;max-height:90vh;overflow:auto}
@@ -274,7 +283,7 @@ function newGame(){return {remain:MODES[mode].limit,score:0,made:0,burnt:0,holdi
   oil:[oilSt(),oilSt()],drain:[drainSt(),drainSt()],mw:[mwSt(),mwSt()],bat:{items:[]},
   warm:Array(16).fill(null),room:Array(8).fill(null)};}
 const oilSt=()=>({batches:[],net:false,phase:'empty',timer:0,elapsed:0,cookTemp:0});
-const drainSt=()=>({items:[],phase:'empty',left:0,target:0});
+const drainSt=()=>({batches:[]}); // 各batch: {...,left}（個別に5分タイマー）
 const mwSt=()=>({batch:null,phase:'empty',left:0,target:0});
 
 /* ============ ルート ============ */
@@ -355,9 +364,12 @@ function tileHTML(key){
     else if(o.phase==='burnt'){cls+=' burnt';badge=`<div class="badge">🖤</div>`;}
     inner=`<div class="tl">${L.lab}${o.net?' <span style="color:#7ecbff">🕸網</span>':''}</div><div class="cnt">${stBatchHTML(o.batches)}</div>`;
   }else if(L.type==='drain'){const d=G.drain[+key.slice(5)];
-    if(d.phase==='draining'){badge=`<div class="badge">${fmt(d.left)}</div>`;extra=`<div class="pbar blue"><i style="width:${100-Math.round(d.left/d.target*100)}%"></i></div>`;}
-    else if(d.phase==='ready'){cls+=' ready';badge=`<div class="badge" style="color:#0a3;background:#cfffe0">OK</div>`;}
-    inner=`<div class="tl">${L.lab}</div><div class="cnt">${stItemsHTML(d.items)}</div>`;
+    const ready=d.batches.filter(b=>b.left<=0).length,total=d.batches.length;
+    if(total){const rem=d.batches.filter(b=>b.left>0).map(b=>b.left);
+      if(ready)badge=`<div class="badge" style="color:#0a3;background:#cfffe0">OK${ready}</div>`;
+      else badge=`<div class="badge">${fmt(Math.min(...rem))}</div>`;
+      if(ready===total)cls+=' ready';}
+    inner=`<div class="tl">${L.lab}</div><div class="cnt">${d.batches.map(b=>`<span class="ic2" style="${b.left<=0?'':'opacity:.55'}">${prod(b.productId).icon}${b.qty>1?'<sub>'+b.qty+'</sub>':''}</span>`).join('')||'<span style="opacity:.6;font-size:10px">空</span>'}</div>`;
   }else if(L.type==='bat'){inner=`<div class="tl">${L.lab}</div><div class="cnt">${G.bat.items.length?stItemsHTML(G.bat.items):'<span style="opacity:.6;font-size:10px">空</span>'}</div>`;}
   else if(L.type==='shelf'){const w=G.warm.filter(Boolean).length,r=G.room.filter(Boolean).length;inner=`<div class="tl">${L.lab}</div><div style="font-size:11px;margin-top:4px;font-weight:700">加温 ${w}/16<br>常温 ${r}/8</div>`;}
   else{inner=`<div class="tl">${L.lab}</div><div class="cnt" style="font-size:9px;opacity:.85">タップ</div>`;}
@@ -390,10 +402,11 @@ function rackHTML(shelf,cols){
   const arr=G[shelf],rows=arr.length/cols,act=activePlaceItem();let h='';
   for(let r=0;r<rows;r++){h+=`<div class="rackrow" style="grid-template-columns:repeat(${cols},1fr)">`;
     for(let c=0;c<cols;c++){const idx=r*cols+c,b=arr[idx],dg=designated(shelf,idx);
+      const same=act&&b&&b.productId===act.productId,canPlace=act&&(!b||same);
       const isHome=act&&dg&&dg.id===act.productId&&!b;
-      const cls='slot '+(b?'filled '+(b.grade||''):'')+(isHome?' home':(!b&&act?' pickable':''));
-      const attr=!b&&act?`data-slot="${shelf}" data-idx="${idx}"`:'';
-      const body=b?`<span class="ic2">${prod(b.productId).icon}</span><span class="snm">${prod(b.productId).name}</span><span style="font-size:10px">×${b.qty}</span>`
+      const cls='slot '+(b?'filled '+(b.grade||''):'')+(isHome?' home':(canPlace?' pickable':''));
+      const attr=canPlace?`data-slot="${shelf}" data-idx="${idx}"`:'';
+      const body=b?`<span class="ic2">${prod(b.productId).icon}</span><span class="snm">${prod(b.productId).name}</span><span style="font-size:10px;font-weight:800">×${b.qty}</span>`
         :dg?`<span class="snm ghostnm">${dg.icon} ${dg.name}</span>`:`<span style="opacity:.5">空き</span>`;
       h+=`<div class="${cls}" ${attr}>${body}</div>`;}
     h+=`</div>`;}
@@ -406,20 +419,21 @@ function mwSlotHTML(idx){const m=G.mw[idx];
   return `<div class="mwslot ${pick?'pick':''}" ${pick?`data-mw="${idx}"`:''}>📟 レンジ${idx+1}<br>${pick?'ここで加熱！':'空き'}</div>`;
 }
 function renderShelf(){
+  const act=activePlaceItem();
   app.innerHTML=`
-   <div class="hud"><button class="btn ghost sm" data-act="tokitchen">← 厨房へ</button>
-     <div class="pill time">⏱ ${fmt(G.remain)}</div><div class="pill score">★ ${G.score}</div></div>
-   <div class="card" style="margin-top:8px;padding:12px">
-     <b>🍱 バットの商品</b>
-     <div class="batrow">${G.bat.items.length?G.bat.items.map((b,i)=>`<div class="batchip ${selBat===i?'on':''}" data-selbat="${i}"><span class="ic2">${prod(b.productId).icon}</span> ${prod(b.productId).name}×${b.qty}${b.mw?' <span style="color:#9b5cff;font-size:11px">🔥済</span>':''}</div>`).join(''):'<span class="muted">空</span>'}</div>
+   <div class="hud"><div class="pill time">⏱ ${fmt(G.remain)}</div><div class="pill score">★ ${G.score}</div><button class="btn ghost sm" data-act="help">📖</button></div>
+   <div class="rack warm cmp" style="margin-top:6px"><div class="rt warm">♨️ 加温什器</div>${rackHTML('warm',4)}</div>
+   <div class="rack room cmp"><div class="rt room">🌡 常温什器</div>${rackHTML('room',2)}</div>
+   <div class="row" style="gap:8px;margin-bottom:8px">
+     <button class="btn sec" style="flex:1" data-act="tokitchen">🍳 厨房へ</button>
+     <button class="btn sec" style="flex:1;${selBat!=null?'border-color:var(--accent);color:var(--accent)':''}" data-act="openbatsel">🍱 バット（${G.bat.items.length}）</button>
    </div>
-   <div class="card" style="padding:12px;margin-bottom:12px">
-     <b>📟 電子レンジ</b>
-     <div class="mwrow" style="margin-top:6px">${mwSlotHTML(0)}${mwSlotHTML(1)}</div>
-   </div>
-   <div class="rack warm"><div class="rt warm">♨️ 加温什器（4段 × 4列 = 16）</div>${rackHTML('warm',4)}</div>
-   <div class="rack room"><div class="rt room">🌡 常温什器（4段 × 2列 = 8）</div>${rackHTML('room',2)}</div>
-   ${G.holding?`<div class="holdbar"><div class="holdbox"><div>🖐 <span class="ic2">${prod(G.holding.productId).icon}</span> <b>${prod(G.holding.productId).name}</b> ×${G.holding.qty}${prod(G.holding.productId).range>0?'　→ レンジへ':''}</div><button class="btn ghost sm" data-act="drop">戻す</button></div></div>`:''}`;
+   <div class="rack cmp" style="background:#faf2ff;border-color:#d9bff0"><div class="rt" style="color:#9b5cff">📟 電子レンジ</div><div class="mwrow">${mwSlotHTML(0)}${mwSlotHTML(1)}</div></div>
+   ${act?`<div class="holdbar"><div class="holdbox"><div>${G.holding?'🖐':'🍱'} <span class="ic2">${prod(act.productId).icon}</span> <b>${prod(act.productId).name}</b> ×${act.qty}${prod(act.productId).range>0&&!act.mw?'　→ レンジへ':'　→ 置く場所をタップ'}</div><button class="btn ghost sm" data-act="${G.holding?'drop':'deselect'}">${G.holding?'戻す':'解除'}</button></div></div>`:''}`;
+}
+function openBatSel(){
+  if(!G.bat.items.length){openModal(`<h3>🍱 バット</h3><div class="muted">空です。厨房で油切り完了 → バットへ移してください。</div><button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">閉じる</button>`);return;}
+  openModal(`<h3>🍱 バット（置くものを選ぶ）</h3>${G.bat.items.map((b,i)=>`<div class="list-item" data-selbat="${i}"><div><span class="ic2">${prod(b.productId).icon}</span> ${prod(b.productId).name}×${b.qty}${b.mw?' <span style="color:#9b5cff">🔥済</span>':''}</div><span class="muted">選ぶ →</span></div>`).join('')}<button class="btn ghost" style="width:100%;margin-top:6px" data-act="closemodal">閉じる</button>`);
 }
 
 function renderResult(){
@@ -523,7 +537,7 @@ function openStorage(key){const list=settings.products.filter(p=>p.storage===key
 function openQty(productId){let n=1;
   openModal(`<h3><span class="ic2">${prod(productId).icon}</span> ${prod(productId).name} を取り出す</h3><div class="qty"><button data-q="-1">−</button><div class="v" id="qv">1</div><button data-q="1">＋</button></div><button class="btn ok" style="width:100%" data-qok="${productId}">この個数で取り出す</button>`);
   document.getElementById('modal').addEventListener('click',e=>{const q=e.target.dataset.q;if(q){n=Math.max(1,Math.min(12,n+parseInt(q)));document.getElementById('qv').textContent=n;}if(e.target.dataset.qok){G.holding={productId,qty:n};closeModal();render();}});}
-function gradeMark(g){return g==='perfect'?'<span style="color:var(--ok)">✅ぴったり</span>':g==='over'?'<span style="color:var(--accent2)">⚠️揚げ過ぎ</span>':g==='under'?'<span style="color:var(--accent2)">⚠️揚げ不足</span>':'<span style="color:#999">🖤失敗</span>';}
+function gradeMark(g){return g==='perfect'?'<span style="color:var(--ok);font-weight:800">✅ぴったり</span>':g==='over'?'<span style="color:#333">🖤揚げ過ぎ（廃棄）</span>':g==='under'?'<span style="color:#c60">⚠️揚げ不足（廃棄）</span>':'<span style="color:#999">🖤失敗</span>';}
 function openOil(i){const o=G.oil[i];let html=`<h3>🛢 油槽カゴ${i+1}</h3>`;
   if(o.phase==='empty'){html+=`<div class="muted">空です。冷凍庫から取り出して置きましょう。</div>`;}
   else if(o.phase==='raw'){const needNet=o.batches.some(b=>prod(b.productId).net);
@@ -539,7 +553,7 @@ function openOil(i){const o=G.oil[i];let html=`<h3>🛢 油槽カゴ${i+1}</h3>`
   }else if(o.phase==='done'){
     html+=`<div class="row" style="margin:8px 0">${o.batches.map(b=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} ${gradeMark(b.grade)}</span>`).join('')}</div>
       <button class="btn ok" style="width:100%" data-todrain="${i}">💨 油切り${i+1}へ移す</button>`;
-  }else if(o.phase==='burnt'){html+=`<div class="muted" style="margin:8px 0">🖤 黒焦げ／失敗…</div><button class="btn bad" style="width:100%" data-oildiscard="${i}">廃棄する（-5）</button>`;}
+  }else if(o.phase==='burnt'){html+=`<div class="row" style="margin:8px 0">${o.batches.map(b=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} ${gradeMark(b.grade)}</span>`).join('')}</div><button class="btn bad" style="width:100%" data-oildiscard="${i}">廃棄する（1個 −5点）</button>`;}
   html+=`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="closemodal">閉じる</button>`;openModal(html);}
 function openPad(i){
   const cell=(k,v)=>{const b=settings.buttons[k]&&settings.buttons[k][v];
@@ -549,11 +563,14 @@ function openPad(i){
   openModal(`<h3>🔥 調理ボタンを押す</h3>
     <div class="fpad2"><div class="fcol">${['1','2','3','4','5'].map(block).join('')}</div><div class="fcol">${['6','7','8','9','0'].map(block).join('')}</div></div>
     <button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">やめる</button>`);}
-function openDrain(i){const d=G.drain[i];let html=`<h3>💨 油切り${i+1}</h3>`;
-  if(d.phase==='ready'){html+=`<div class="muted" style="color:var(--ok);margin:8px 0">油切り完了！バットへ移して🗄什器で陳列します。</div><button class="btn ok" style="width:100%" data-todbat="${i}">🍱 バットへ移す</button>`;}
-  else if(d.phase==='draining'){html+=`<div class="muted" style="margin-top:8px">油切り中… 残り ${fmt(d.left)}</div>`;}
-  else if(d.phase==='rawhold'){html+=`<div class="muted" style="margin:8px 0">未調理です（陳列不可）</div><button class="btn sec" style="width:100%" data-todbat="${i}">バットへ移す</button>`;}
-  else html+='<div class="muted">空です</div>';
+function openDrain(i){const d=G.drain[i];let html=`<h3>💨 油切り${i+1}（違うタイミングでも追加OK）</h3>`;
+  if(!d.batches.length){html+='<div class="muted">空です。油槽から揚げ終わった商品を移せます。</div>';}
+  else{
+    html+=`<div class="row" style="margin-bottom:8px">${d.batches.map(b=>`<span class="list-item" style="margin:0"><span class="ic2">${prod(b.productId).icon}</span>${prod(b.productId).name}×${b.qty} ${b.left<=0?'<span style="color:var(--ok);font-weight:800">✅陳列OK</span>':'<span class="muted">残 '+fmt(b.left)+'</span>'}</span>`).join('')}</div>`;
+    const ready=d.batches.filter(b=>b.left<=0).length;
+    if(ready)html+=`<button class="btn ok" style="width:100%" data-todbat="${i}">🍱 陳列OK分をバットへ移す（${ready}件）</button>`;
+    else html+=`<div class="muted">油切り中…（各5分）</div>`;
+  }
   html+=`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="closemodal">閉じる</button>`;openModal(html);}
 function openBat(){const b=G.bat;
   let html=`<h3>🍱 バット</h3>`;
@@ -566,7 +583,6 @@ function placeHolding(target,i){if(!G.holding)return;
     if(o.phase==='empty'||o.phase==='raw'){o.batches.push({...G.holding,addedAt:0});o.phase='raw';}
     else if(o.phase==='frying'){o.batches.push({...G.holding,addedAt:o.elapsed});toast('追加投入！');}
     else{toast('このカゴは使用中です');return;}}
-  else if(target==='drain'){const d=G.drain[i];if(d.phase!=='empty'){toast('油切りは使用中です');return;}d.items.push({...G.holding});d.phase='rawhold';}
   else if(target==='bat'){G.bat.items.push({...G.holding});}
   G.holding=null;render();}
 
@@ -575,19 +591,23 @@ function startGame(){G=newGame();chefAt=null;selBat=null;screen='game';render();
 function judgeTank(o){
   o.batches.forEach(b=>{const p=prod(b.productId);const actual=o.timer-b.addedAt;const diff=actual-p.fry;b.diff=diff;
     const tempOK=o.cookTemp===p.temp,needNet=p.net,mwMiss=p.range>0&&!b.mw;
-    if((needNet&&!o.net)||!tempOK||mwMiss||Math.abs(diff)>90){b.grade='fail';b.pts=-5;}
-    else if(Math.abs(diff)<=TOL){b.grade='perfect';b.pts=10;}
-    else{b.grade=diff>0?'over':'under';b.pts=Math.max(1,10-Math.ceil((Math.abs(diff)-TOL)/15)*2);}});
-  o.phase=o.batches.every(b=>b.grade==='fail')?'burnt':'done';}
+    if((needNet&&!o.net)||!tempOK||mwMiss){b.grade='fail';}       // 網/レンジ/温度ミス
+    else if(Math.abs(diff)<=TOL){b.grade='perfect';}              // ぴったり
+    else if(diff>0){b.grade='over';}                             // 揚げ過ぎ→黒焦げ・廃棄
+    else{b.grade='under';}                                       // 揚げ不足→生・廃棄
+  });
+  o.phase=o.batches.some(b=>b.grade==='perfect')?'done':'burnt';}
 function tick(){const sp=MODES[mode].speed;G.remain-=1;
   G.oil.forEach(o=>{if(o.phase==='frying'){o.elapsed+=sp;if(o.elapsed>=o.timer){o.elapsed=o.timer;judgeTank(o);}}});
-  G.drain.forEach(d=>{if(d.phase==='draining'){d.left-=sp;if(d.left<=0){d.phase='ready';d.left=0;}}});
+  G.drain.forEach(d=>d.batches.forEach(b=>{if(b.left>0){b.left-=sp;if(b.left<0)b.left=0;}}));
   G.mw.forEach(m=>{if(m.phase==='cooking'){m.left-=sp;if(m.left<=0){m.phase='done';m.left=0;}}});
   if(G.remain<=0){endGame();return;}if(screen==='game'||screen==='shelf')render();}
 function fryOil(i,time,temp){const o=G.oil[i];o.timer=time;o.elapsed=0;o.cookTemp=temp;o.phase='frying';o.batches.forEach(b=>b.addedAt=0);closeModal();render();}
 function pullNow(i){const o=G.oil[i];o.timer=o.elapsed;judgeTank(o);closeModal();render();}
-function toDrain(i){const o=G.oil[i],d=G.drain[i];if(d.phase!=='empty'){toast('油切りが空いていません');return;}d.items=o.batches;d.phase='draining';d.target=300;d.left=300;G.oil[i]=oilSt();closeModal();render();}
-function drainToBat(i){G.bat.items.push(...G.drain[i].items);G.drain[i]=drainSt();closeModal();render();toast('バットへ移しました');}
+function toDrain(i){const o=G.oil[i],d=G.drain[i];o.batches.forEach(b=>d.batches.push({...b,left:300}));G.oil[i]=oilSt();closeModal();render();}
+function drainToBat(i){const d=G.drain[i],ready=d.batches.filter(b=>b.left<=0);if(!ready.length){toast('まだ油切り中です');return;}
+  ready.forEach(b=>{const c={...b};delete c.left;G.bat.items.push(c);});
+  d.batches=d.batches.filter(b=>b.left>0);closeModal();render();toast('バットへ移しました');}
 function startMw(idx){let src,b;
   if(G.holding){src='hold';b=G.holding;}
   else if(selBat!=null){src='bat';b=G.bat.items[selBat];}
@@ -601,18 +621,20 @@ function mwTake(idx){if(G.holding){toast('手がふさがっています。先�
   const m=G.mw[idx],b=m.batch,p=prod(b.productId);b.mw=true;
   if(p.fry===0){b.grade='perfect';b.pts=10;}
   G.holding=b;G.mw[idx]=mwSt();render();toast('チン！手に持ちました');}
-function placeSlot(shelf,idx){const arr=G[shelf];if(arr[idx]){toast('埋まっています');return;}
+function placeSlot(shelf,idx){const arr=G[shelf];
   let src,b;if(G.holding){src='hold';b=G.holding;}else if(selBat!=null){src='bat';b=G.bat.items[selBat];}else return;
   const p=prod(b.productId),rawMiss=(p.range>0&&!b.mw)||(p.fry>0&&!b.grade);
+  const isFail=rawMiss||(b.grade&&b.grade!=='perfect');
+  const removeSrc=()=>{if(src==='hold')G.holding=null;else{G.bat.items.splice(selBat,1);selBat=null;}};
+  if(isFail){ // 揚げ過ぎ/不足/未調理は陳列できない → 廃棄・減点
+    G.burnt+=b.qty;G.score=Math.max(0,G.score-5*b.qty);removeSrc();render();toast('廃棄 −'+5*b.qty+'点');return;}
+  const existing=arr[idx];
+  if(existing&&existing.productId!==b.productId){toast('別の商品が入っています');return;}
   const dg=designated(shelf,idx),home=dg&&dg.id===b.productId,bonus=home?2:0;
-  let pts,fail;
-  if(rawMiss){pts=-5;fail=true;b.grade='fail';}
-  else if(b.grade==='fail'){pts=-5;fail=true;}
-  else{pts=(b.pts!=null?b.pts:10)+bonus;fail=false;}
-  arr[idx]=b;if(src==='hold')G.holding=null;else{G.bat.items.splice(selBat,1);selBat=null;}
-  if(fail)G.burnt+=b.qty;else G.made+=b.qty;
-  G.score+=pts*b.qty;render();
-  toast(rawMiss?'未調理！ '+pts*b.qty+'点':(pts>=0?'+':'')+pts*b.qty+'点'+(home?' 定位置ボーナス！':''));}
+  const pts=(10+bonus)*b.qty;
+  if(existing){existing.qty+=b.qty;}else{arr[idx]={productId:b.productId,qty:b.qty,grade:'perfect'};} // 同じ商品は個数を加算
+  removeSrc();G.made+=b.qty;G.score+=pts;render();
+  toast('+'+pts+'点'+(home?' 定位置ボーナス！':''));}
 function endGame(){clearInterval(timer);screen='result';closeModal();render();}
 function quitGame(){clearInterval(timer);screen='home';render();}
 
@@ -662,6 +684,8 @@ document.body.addEventListener('click',e=>{
     case 'reset':askConfirm('設定を初期状態に戻します。よろしいですか？',()=>{settings={products:JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),buttons:JSON.parse(JSON.stringify(DEFAULT_BUTTONS))};saveSettings();render();toast('初期化しました');});break;
     case 'tokitchen':screen='game';render();break;
     case 'toshelf':selBat=null;closeModal();screen='shelf';render();break;
+    case 'openbatsel':openBatSel();break;
+    case 'deselect':selBat=null;render();break;
     case 'savescore':{const name=(document.getElementById('pname').value||'ゲスト').slice(0,12);const r=loadRank();r.push({name,mode,score:G.score,made:G.made,date:Date.now()});saveRank(r);screen='rank';render();break;}
   }return;}
 
@@ -672,7 +696,7 @@ document.body.addEventListener('click',e=>{
   if(d.st){const i=+d.i;moveChef(d.st==='freezer'?d.k:d.st==='oil'?'oil'+i:d.st==='drain'?'drain'+i:d.st);
     if(d.st==='freezer'){if(G.holding){toast('手持ちを先に置いてください');render();return;}openStorage(d.k);return;}
     if(d.st==='oil'){if(G.holding){placeHolding('oil',i);return;}if(G.oil[i].phase!=='empty')openOil(i);else render();return;}
-    if(d.st==='drain'){if(G.holding){placeHolding('drain',i);return;}if(G.drain[i].phase!=='empty')openDrain(i);else render();return;}
+    if(d.st==='drain'){if(G.holding){toast('油切りへは油槽から移します');render();return;}if(G.drain[i].batches.length)openDrain(i);else render();return;}
     if(d.st==='bat'){if(G.holding){placeHolding('bat',i);return;}openBat();return;}
     if(d.st==='shelf'){screen='shelf';render();return;}
   }
@@ -682,10 +706,10 @@ document.body.addEventListener('click',e=>{
   if(d.fry!==undefined){fryOil(+d.fry,+d.ftime,+d.ftemp);return;}
   if(d.pullnow!==undefined){pullNow(+d.pullnow);return;}
   if(d.oiltake!==undefined){const i=+d.oiltake,o=G.oil[i];if(o.batches.length)G.holding=o.batches.pop();if(!o.batches.length)G.oil[i]=oilSt();closeModal();render();return;}
-  if(d.oildiscard!==undefined){const i=+d.oildiscard;G.burnt+=G.oil[i].batches.reduce((s,b)=>s+b.qty,0);G.score=Math.max(0,G.score-5);G.oil[i]=oilSt();closeModal();render();return;}
+  if(d.oildiscard!==undefined){const i=+d.oildiscard;const cnt=G.oil[i].batches.reduce((s,b)=>s+b.qty,0);G.burnt+=cnt;G.score=Math.max(0,G.score-5*cnt);G.oil[i]=oilSt();closeModal();render();toast('廃棄 −'+5*cnt+'点');return;}
   if(d.todrain!==undefined){toDrain(+d.todrain);return;}
   if(d.todbat!==undefined){drainToBat(+d.todbat);return;}
-  if(d.selbat!==undefined){selBat=selBat===+d.selbat?null:+d.selbat;render();return;}
+  if(d.selbat!==undefined){selBat=+d.selbat;closeModal();render();return;}
   if(d.slot!==undefined){placeSlot(d.slot,+d.idx);return;}
   if(d.mw!==undefined){startMw(+d.mw);return;}
   if(d.mwdone!==undefined){mwTake(+d.mwdone);return;}
