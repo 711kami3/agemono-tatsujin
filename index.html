@@ -198,17 +198,26 @@
   /* 一覧2列 */
   .ref2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .refcol{display:flex;flex-direction:column;gap:8px}
-  .refcard{border:2px solid var(--line);border-radius:12px;padding:6px 7px;background:var(--panel2)}
-  .refnum{font-size:19px;font-weight:900;color:var(--accent);text-align:center;line-height:1.1}
-  .rc{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:3px 0;font-size:11px}
-  .refcard .rc:first-of-type{border-top:none}
-  .rc .rv{font-weight:800;color:var(--accent)}
-  .rc .rt2{font-weight:800}
-  .rc .rp{color:var(--sub);font-size:10px;line-height:1.35;word-break:break-all}
-  .rc.off{opacity:.5}
+  .refcard{border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--panel2)}
+  .refnum{font-size:18px;font-weight:900;color:var(--accent);text-align:center;line-height:1.1;margin-bottom:3px}
+  .rrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}
+  .rc{display:flex;flex-direction:column;gap:1px;border:1px solid var(--line);border-radius:7px;padding:3px 2px;background:#fff;min-height:34px}
+  .rc .rv{font-weight:800;color:var(--accent);text-align:center;font-size:10px}
+  .rc .rt2{font-weight:800;text-align:center;font-size:10px}
+  .rc .rp{color:var(--sub);font-size:9px;line-height:1.2;text-align:center;word-break:break-all}
+  .rc.off{opacity:.4}
   /* 10秒加速ボタン */
   .ffwd{position:fixed;right:14px;bottom:80px;z-index:20;background:#2f9bff;color:#fff;border:none;border-radius:24px;padding:12px 16px;font-weight:900;font-size:15px;box-shadow:0 5px 14px rgba(47,155,255,.5);cursor:pointer}
   .ffwd:active{transform:translateY(1px)}
+  /* レジ対応：控えめなカウンター（気づかないと見逃す） */
+  .regcounter{display:flex;align-items:center;gap:6px;padding:7px 10px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);background:#f6efe3;font-size:12px;color:var(--sub)}
+  .regcounter .ri{font-size:15px}
+  .regcounter b{color:#8a7a63;font-weight:800}
+  .regcounter .rnone{opacity:.6;margin-left:2px}
+  .regcounter.has{cursor:pointer;background:#fff}
+  .regcounter .rcust{font-size:17px;margin-left:2px}
+  .regov{position:fixed;inset:0;z-index:45;background:rgba(40,25,10,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+  .regbox{background:var(--panel);border:3px solid var(--accent);border-radius:20px;padding:22px 18px;max-width:340px;width:100%;text-align:center;box-shadow:0 10px 30px #0005}
 
   /* フライヤーシート表 */
   table.sheet2{width:100%;border-collapse:collapse;font-size:12px}
@@ -380,9 +389,16 @@ function standPoint(key){const s=LAYOUT[key];let l=Math.max(2,Math.min(86,s.l+s.
 /* ============ ゲーム ============ */
 function newGame(){return {remain:MODES[mode].limit,score:0,made:0,burnt:0,holding:null,disp:{},cleared:false,
   oil:[oilSt(),oilSt()],drain:[drainSt(),drainSt()],mw:[mwSt(),mwSt()],bat:{items:[]},sink:{items:[]},
-  warm:Array(16).fill(null),room:Array(8).fill(null)};}
+  warm:Array(16).fill(null),room:Array(8).fill(null),
+  gclock:0, reg:regInit()};}
+function regInit(){const L=MODES[mode].limit,sched=[]; // 到着は「消費した制限時間(実予算)」基準＝スキップしても全15回確実に発生
+  for(let i=0;i<15;i++)sched.push(Math.floor(Math.random()*(L-50))+10);
+  sched.sort((a,b)=>a-b);
+  return {queue:[],handling:null,schedule:sched};}
 const qsum=arr=>arr.reduce((s,x)=>s+x.qty,0);
-const CAP_OIL=6, CAP_DRAIN=12, CAP_BAT=12;
+const CAP_OIL=6, CAP_DRAIN=12, CAP_BAT=12, CAP_SINK=12;
+/* レジ対応の時間(ゲーム秒)。gclockはstepSimでspeed分進むので難易度で自動加速 */
+const REG_HANDLE=20, REG_GOOD=20, REG_BAD=40, REG_CLAIM=120;
 function goalList(){return settings.products.filter(p=>p.goal>0);}
 function checkClear(){return goalList().every(p=>(G.disp[p.id]||0)>=p.goal);}
 const oilSt=()=>({batches:[],net:false,phase:'empty',timer:0,elapsed:0,cookTemp:0});
@@ -483,6 +499,12 @@ function tileHTML(key){
   else{inner=`<div class="tl">${L.lab}</div><div class="cnt" style="font-size:9px;opacity:.85">タップ</div>`;}
   return `<div class="${cls}" style="${pos}" ${dataAttr}>${badge}${inner}${extra}</div>`;
 }
+/* 厨房・什器どちらでも「レジ対応中」はオーバーレイ表示（アラートは無し＝什器画面で気づく必要あり） */
+function regUI(){if(!G||!G.reg||!G.reg.handling)return '';
+  return `<div class="regov"><div class="regbox"><div style="font-size:46px">🧑‍💼🛒</div><div style="font-size:20px;font-weight:900;margin:6px 0">レジ対応中…</div><div style="font-size:34px;font-weight:900;color:var(--accent)">残り ${Math.ceil(G.reg.handling.left)}秒</div><div class="muted" style="margin:8px 0">終わるまで操作できません（調理は進行中）</div><button class="btn" style="width:100%" data-act="regskip">⏩ スキップ（残り時間を消化）</button></div></div>`;}
+/* 什器画面のレジカウンター（控えめ・気づかないと見逃す） */
+function regCounterHTML(){if(!G||!G.reg)return '';const n=G.reg.queue.length;
+  return `<div class="regcounter ${n?'has':''}" ${n?'data-act="register"':''}><span class="ri">🏪</span> <b>レジ</b> ${n?`<span class="rcust">${'🙍'.repeat(Math.min(n,4))}${n>4?'＋':''}</span>`:'<span class="rnone">対応待ちなし</span>'}</div>`;}
 function renderGame(){
   const chef=G.holding?`<div class="carry">${picOf(prod(G.holding.productId))}${G.holding.qty>1?'<sub>'+G.holding.qty+'</sub>':''}</div>`:'';
   const gl=goalList(),gtot=gl.reduce((s,p)=>s+p.goal,0),gdone=gl.reduce((s,p)=>s+Math.min(G.disp[p.id]||0,p.goal),0);
@@ -501,7 +523,7 @@ function renderGame(){
      <div class="chef" id="chef"><div class="body">🧑‍🍳</div>${chef}</div>
    </div>
    ${G.holding?`<div class="holdbar"><div class="holdbox"><div>🖐 <span class="ic2">${picOf(prod(G.holding.productId))}</span> <b>${prod(G.holding.productId).name}</b> ×${G.holding.qty}</div><button class="btn ghost sm" data-act="drop">戻す</button></div></div>`:''}
-   <button class="ffwd" data-act="ffwd">⏩ +10秒</button>`;
+   <button class="ffwd" data-act="ffwd">⏩ +10秒</button>${regUI()}`;
   const c=document.getElementById('chef'),p=chefAt||{l:44,t:36};c.style.left=p.l+'%';c.style.top=p.t+'%';
 }
 function moveChef(key){chefAt=standPoint(key);}
@@ -537,9 +559,10 @@ function renderShelf(){
    <div class="rack room cmp"><div class="rt room">🌡 常温什器</div>${rackHTML('room',2)}</div>
    <div class="rack cmp" style="background:#faf2ff;border-color:#d9bff0"><div class="rt" style="color:#9b5cff">📟 電子レンジ</div><div class="mwrow">${mwSlotHTML(0)}${mwSlotHTML(1)}</div></div>
    <button class="btn sec" style="width:100%;margin-bottom:8px;${selBat!=null?'border-color:var(--accent);color:var(--accent)':''}" data-act="openbatsel">🍱 バット（${G.bat.items.length}）— タップで置くものを選ぶ</button>
+   ${regCounterHTML()}
    <button class="btn" style="width:100%;font-size:17px;padding:14px" data-act="tokitchen">🍳 ← 厨房へもどる</button>
    ${act?`<div class="holdbar"><div class="holdbox"><div>${G.holding?'🖐':'🍱'} <span class="ic2">${picOf(prod(act.productId))}</span> <b>${prod(act.productId).name}</b> ×${act.qty}${prod(act.productId).range>0&&!act.mw?'　→ レンジへ':'　→ 置く場所をタップ'}</div><button class="btn ghost sm" data-act="${G.holding?'drop':'deselect'}">${G.holding?'戻す':'解除'}</button></div></div>`:''}
-   <button class="ffwd" data-act="ffwd">⏩ +10秒</button>`;
+   <button class="ffwd" data-act="ffwd">⏩ +10秒</button>${regUI()}`;
 }
 function openBatSel(){
   if(!G.bat.items.length){openModal(`<h3>🍱 バット</h3><div class="muted">空です。厨房で油切り完了 → バットへ移してください。</div><button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">閉じる</button>`);return;}
@@ -564,11 +587,11 @@ function askConfirm(msg,onYes){pendingConfirm=onYes;openModal(`<h3>確認</h3><d
 
 /* フライヤーシート型 一覧 */
 function openRef(){
-  const vrow=(k,v)=>{const b=settings.buttons[k]&&settings.buttons[k][v];
+  const vcell=(k,v)=>{const b=settings.buttons[k]&&settings.buttons[k][v];
     if(!b)return `<div class="rc off"><span class="rv">${VLAB[v]}</span><span class="rt2">ー</span></div>`;
     const ps=settings.products.filter(p=>p.fry===b.time&&p.temp===b.temp);
-    return `<div class="rc"><span class="rv">${VLAB[v]} ${timeLabel(b.time)}/${b.temp}℃</span><span class="rp">${ps.map(p=>`${picOf(p)}${p.name}${pflag(p)?'<span class="fl">'+pflag(p)+'</span>':''}`).join('　')||'-'}</span></div>`;};
-  const card=k=>`<div class="refcard"><div class="refnum">${CIRCLED[k]}</div>${vrow(k,'double')}${vrow(k,'normal')}${vrow(k,'small')}</div>`;
+    return `<div class="rc"><span class="rv">${VLAB[v]}</span><span class="rt2">${timeLabel(b.time)}<br>${b.temp}℃</span><span class="rp">${ps.map(p=>`${picOf(p)}${p.name}${pflag(p)?'<span class="fl">'+pflag(p)+'</span>':''}`).join('<br>')||'-'}</span></div>`;};
+  const card=k=>`<div class="refcard"><div class="refnum">${CIRCLED[k]}</div><div class="rrow">${vcell(k,'double')}${vcell(k,'normal')}${vcell(k,'small')}</div></div>`;
   openModal(`<h3>📋 フライヤーシート</h3>
    <div class="ref2"><div class="refcol">${['1','2','3','4','5'].map(card).join('')}</div><div class="refcol">${['6','7','8','9','0'].map(card).join('')}</div></div>
    <div class="muted" style="margin-top:8px">r=レンジ　a=あみ(網)　ra=レンジとあみ</div>
@@ -585,15 +608,15 @@ function openGoals(){const gl=goalList();
 /* 遊び方（説明書） */
 function openHelp(){openModal(`<h3>📖 遊び方</h3>
   <div style="line-height:1.75;font-size:13.5px">
-    <b style="color:var(--accent)">■ 目的</b><br>制限時間内に、できるだけ多くの揚げ物を正しく作って什器に陳列し、スコアを稼ぎます。<br><br>
-    <b style="color:var(--accent)">■ 基本の流れ</b><br>① 冷凍庫の扉をタップ → 商品を取り出す（手持ち）<br>② 油槽カゴをタップして置く<br>③ 網が必要な商品は「網をセット」<br>④「揚げる」→ 調理ボタンを押す<br>⑤ 揚がったら油切りへ（5分）<br>⑥ バットへ移す<br>⑦ 🗄什器へ運んで空きバットに陳列<br><br>
-    <b style="color:var(--accent)">■ 調理ボタン</b><br>商品に合った「時間・温度」を選びます（左からボタン番号／倍数・基本・少数）。<br>・前後15秒 ＝ ぴったり（満点）<br>・ズレるほど減点／大きくズレると失敗（黒焦げ）<br><br>
-    <b style="color:var(--accent)">■ 同時調理</b><br>揚げている油槽に、別の商品を手持ちで入れると追加投入できます。<br>残り時間が「その商品の必要時間」になったタイミングで入れると成功。<br><br>
-    <b style="color:var(--accent)">■ 網（アミ）</b><br>網が必要な商品は、揚げる前に網をセット。忘れると黒焦げで失敗します。<br><br>
-    <b style="color:var(--accent)">■ 電子レンジ</b><br>🗄什器画面の電子レンジで加熱します。レンジが必要な商品は先に加熱（レンジ→揚げの商品も）。<br>「取り出す」と手持ちになり、バット・油槽・什器など好きな場所へ置けます。<br><br>
-    <b style="color:var(--accent)">■ 什器の定位置</b><br>商品ごとに決めた定位置（緑わく）に置くとボーナス点。<br><br>
-    <b style="color:var(--accent)">■ モード</b><br>イージー＝等速／ノーマル＝2倍速／ハード＝10倍速。速いほど短時間で高得点を狙えます。<br><br>
-    <span class="muted">※ 商品・調理ボタン・什器の定位置は「⚙️店舗設定」で変更できます。早見表は「📋揚げ物一覧」。</span>
+    <b style="color:var(--accent)">■ 目的（クリア条件）</b><br>制限時間内に、🎯目標の個数ぶんの揚げ物を作って什器に陳列できたら<b>クリア</b>！ 早くクリアするほど残り時間ボーナスで高得点。目標は画面上の「🎯 ◯/◯」で確認できます。<br><br>
+    <b style="color:var(--accent)">■ 基本の流れ</b><br>① 冷凍庫の扉をタップ → 商品を取り出す（手持ち）<br>② 油槽カゴをタップして置く（1カゴ6個まで）<br>③ 網が必要な商品は「網をセット」<br>④「揚げる」→ 調理ボタンを押す<br>⑤ 揚がったら油切りへ（5分／12個まで・追加OK）<br>⑥ 「陳列OK分をバットへ」で移す（12個まで）<br>⑦ 🗄什器へ運んで陳列（同じ商品は重ねて個数UP）<br><br>
+    <b style="color:var(--accent)">■ 調理ボタン</b><br>商品に合った「時間・温度」を選びます（左から倍数・基本・少数）。早見表は「📋揚げ物一覧」。<br>・前後15秒 ＝ ✅ぴったり（満点）<br>・<b>揚げ過ぎ＝黒焦げ／揚げ不足＝生</b>、どちらも廃棄で減点（什器に置けません）<br><br>
+    <b style="color:var(--accent)">■ 同時調理・あとから網</b><br>揚げている油槽に、別の商品を手持ちで追加投入できます（残り時間＝その商品の必要時間のタイミングで成功）。揚げ中の油槽をタップすれば<b>あとから網を付ける</b>ことも可能。<br><br>
+    <b style="color:var(--accent)">■ 電子レンジ・流し台</b><br>レンジが必要な商品は、🗄什器画面の📟電子レンジで加熱 → 完了品は厨房の<b>🚰流し台</b>に置かれます（12個まで）。<br>流し台の商品は<b>一度🍱バットに置いてから</b>でないと油槽へ移せません（流し台→バット→油槽の順）。<br><br>
+    <b style="color:var(--accent)">■ 🔔 レジ対応</b><br>ゲーム中、ランダムにお客様がレジに並びます（<b>什器画面の下の「🏪レジ」</b>にだけ表示。厨房では気づけないのでこまめにチェック！）。お客様をタッチで対応（対応中は操作不可・調理は進行／スキップ可）。<br>・20秒以内 ＝ 加点／40秒以上 ＝ 減点／<b>2分放置 ＝ クレームで大減点</b><br><br>
+    <b style="color:var(--accent)">■ ⏩ +10秒 / 什器の定位置</b><br>右下の「+10秒」で時間を早送り（待ち時間の短縮に）。什器は商品ごとの<b>定位置（緑わく）</b>に置くとボーナス点。<br><br>
+    <b style="color:var(--accent)">■ モード</b><br>イージー（等速60分）／ノーマル（2倍速30分）／ハード（4倍速15分）。速いほど忙しく高得点。<br><br>
+    <span class="muted">※ 商品・調理ボタン・什器の定位置・クリア目標は「⚙️店舗設定」で変更できます。<br>※ ホーム右上「☁️クラウド同期」に店舗コードを入れると、同じコードの端末どうしで設定とランキングが共有されます。</span>
   </div>
   <button class="btn ghost" style="width:100%;margin-top:14px" data-act="closemodal">閉じる</button>`);}
 
@@ -705,17 +728,18 @@ function openBat(){const b=G.bat;
 function openSink(){const s=G.sink;
   if(!s.items.length){openModal(`<h3>🚰 流し台</h3><div class="muted">空です。電子レンジで加熱した商品がここに置かれます。</div><button class="btn ghost" style="width:100%;margin-top:10px" data-act="closemodal">閉じる</button>`);return;}
   openModal(`<h3>🚰 流し台（タップで手に取る）</h3>
-    <div class="muted" style="margin-bottom:8px">レンジ加熱済みの商品。手に取って油槽などへ。</div>
+    <div class="muted" style="margin-bottom:8px">レンジ加熱済みの商品。手に取って、まず🍱バットへ置いてから揚げます（油槽へ直接は不可）。</div>
     ${s.items.map((it,i)=>`<div class="list-item" data-sinkpick="${i}"><div><span class="ic2">${picOf(prod(it.productId))}</span> ${prod(it.productId).name}×${it.qty}${it.mw?' <span style="color:#9b5cff">🔥済</span>':''}</div><span class="muted">手に取る →</span></div>`).join('')}
     <button class="btn ghost" style="width:100%;margin-top:6px" data-act="closemodal">閉じる</button>`);}
 function placeHolding(target,i){if(!G.holding)return;
   if(target==='oil'){const o=G.oil[i];
+    if(G.holding.fromSink){toast('流し台の商品は一度バットへ置いてから揚げてください');return;}
     if(qsum(o.batches)+G.holding.qty>CAP_OIL){toast('油槽カゴは'+CAP_OIL+'個まで');return;}
     if(o.phase==='empty'||o.phase==='raw'){o.batches.push({...G.holding,addedAt:0});o.phase='raw';}
     else if(o.phase==='frying'){o.batches.push({...G.holding,addedAt:o.elapsed});toast('追加投入！');}
     else{toast('このカゴは使用中です');return;}}
-  else if(target==='bat'){if(qsum(G.bat.items)+G.holding.qty>CAP_BAT){toast('バットは'+CAP_BAT+'個まで');return;}G.bat.items.push({...G.holding});}
-  else if(target==='sink'){G.sink.items.push({...G.holding});}
+  else if(target==='bat'){if(qsum(G.bat.items)+G.holding.qty>CAP_BAT){toast('バットは'+CAP_BAT+'個まで');return;}const c={...G.holding};delete c.fromSink;G.bat.items.push(c);}
+  else if(target==='sink'){if(qsum(G.sink.items)+G.holding.qty>CAP_SINK){toast('流し台は'+CAP_SINK+'個まで');return;}G.sink.items.push({...G.holding});}
   G.holding=null;sfx('place');render();}
 
 /* ============ 進行 ============ */
@@ -729,13 +753,27 @@ function judgeTank(o){
     else{b.grade='under';}                                       // 揚げ不足→生・廃棄
   });
   o.phase=o.batches.some(b=>b.grade==='perfect')?'done':'burnt';sfx(o.phase==='done'?'done':'fail');}
-function stepSim(sp){G.remain-=1;
+function regStep(sp){const r=G.reg;if(!r)return;
+  const elapsed=MODES[mode].limit-G.remain; // 消費した制限時間。remainは毎stepSimで1減るのでスキップでも確実に進む
+  while(r.schedule.length&&elapsed>=r.schedule[0]){r.schedule.shift();r.queue.push({arrival:G.gclock});} // 到着時のゲーム内時計を記録
+  if(r.handling){r.handling.left-=sp;if(r.handling.left<=0)r.handling=null;}
+  for(let k=r.queue.length-1;k>=0;k--){ if(G.gclock-r.queue[k].arrival>=REG_CLAIM){ G.score=Math.max(0,G.score-30);r.queue.splice(k,1);sfx('fail');toast('🔔 クレーム発生！ −30点'); } }}
+function stepSim(sp){G.remain-=1;G.gclock+=sp;
   G.oil.forEach(o=>{if(o.phase==='frying'){o.elapsed+=sp;if(o.elapsed>=o.timer){o.elapsed=o.timer;judgeTank(o);}}});
   G.drain.forEach(d=>d.batches.forEach(b=>{if(b.left>0){b.left-=sp;if(b.left<0)b.left=0;}}));
   G.mw.forEach(m=>{if(m.phase==='cooking'){m.left-=sp;if(m.left<=0){m.phase='done';m.left=0;}}});
+  regStep(sp);
   if(G.remain<=0){endGame();return true;}return false;}
 function tick(){if(stepSim(MODES[mode].speed))return;if(screen==='game'||screen==='shelf')render();}
 function fastForward(){if(!G||G.remain<=0)return;for(let n=0;n<10;n++){if(stepSim(1))return;}G.score+=1;sfx('blip');render();} // モード速度に依存しない固定10秒
+function startRegister(){const r=G.reg;if(!r||r.handling||!r.queue.length)return;
+  const c=r.queue.shift(),wait=G.gclock-c.arrival;
+  let pts; if(wait<=REG_GOOD)pts=15; else if(wait<REG_BAD)pts=0; else pts=-Math.min(25,3+Math.floor((wait-REG_BAD)/8)*3);
+  G.score=Math.max(0,G.score+pts);
+  r.handling={left:REG_HANDLE};sfx(pts>=0?'score':'fail');render();
+  toast('レジ対応 '+(pts>=0?'+':'')+pts+'点');}
+function skipRegister(){if(!G||!G.reg||!G.reg.handling)return;
+  let g=0;while(G.reg.handling&&g<600){if(stepSim(MODES[mode].speed))return;g++;}render();}
 function fryOil(i,time,temp){const o=G.oil[i];o.timer=time;o.elapsed=0;o.cookTemp=temp;o.phase='frying';o.batches.forEach(b=>b.addedAt=0);sfx('fry');closeModal();render();}
 function pullNow(i){const o=G.oil[i];o.timer=o.elapsed;judgeTank(o);closeModal();render();}
 function toDrain(i){const o=G.oil[i],d=G.drain[i];
@@ -754,8 +792,9 @@ function startMw(idx){let src,b;
   const m=G.mw[idx];m.batch={...b};m.phase='cooking';m.target=p.range;m.left=p.range;
   if(src==='hold')G.holding=null;else{G.bat.items.splice(selBat,1);selBat=null;}
   render();}
-function mwTake(idx){const m=G.mw[idx],b=m.batch,p=prod(b.productId);b.mw=true;
-  if(p.fry===0){b.grade='perfect';b.pts=10;}
+function mwTake(idx){const m=G.mw[idx],b=m.batch,p=prod(b.productId);
+  if(qsum(G.sink.items)+b.qty>CAP_SINK){toast('流し台が一杯です（'+CAP_SINK+'個まで）');return;}
+  b.mw=true;if(p.fry===0){b.grade='perfect';b.pts=10;}
   G.sink.items.push(b);G.mw[idx]=mwSt();sfx('done');render();toast('チン！流し台へ置きました');}
 function placeSlot(shelf,idx){const arr=G[shelf];
   let src,b;if(G.holding){src='hold';b=G.holding;}else if(selBat!=null){src='bat';b=G.bat.items[selBat];}else return;
@@ -840,6 +879,8 @@ document.body.addEventListener('click',e=>{
     case 'start':startGame();break;
     case 'home':clearInterval(timer);stopBGM();screen='home';closeModal();render();break;
     case 'ffwd':fastForward();break;
+    case 'register':startRegister();break;
+    case 'regskip':skipRegister();break;
     case 'sound':soundOn=!soundOn;localStorage.setItem('agemono_sound',soundOn?'on':'off');if(!soundOn)stopBGM();else if(screen==='game'||screen==='shelf')startBGM();render();break;
     case 'store':openStore();break;
     case 'savestore':{const c=(document.getElementById('f_store').value||'').trim();setStoreCode(c);closeModal();render();toast(c?'クラウド同期を設定しました':'同期を解除しました');break;}
@@ -890,7 +931,7 @@ document.body.addEventListener('click',e=>{
   if(d.mw!==undefined){startMw(+d.mw);return;}
   if(d.mwdone!==undefined){mwTake(+d.mwdone);return;}
   if(d.batpick!==undefined){if(G.holding){toast('手がふさがっています。先に置いてください');return;}G.holding=G.bat.items.splice(+d.batpick,1)[0];closeModal();render();return;}
-  if(d.sinkpick!==undefined){if(G.holding){toast('手がふさがっています。先に置いてください');return;}G.holding=G.sink.items.splice(+d.sinkpick,1)[0];closeModal();render();return;}
+  if(d.sinkpick!==undefined){if(G.holding){toast('手がふさがっています。先に置いてください');return;}const it=G.sink.items.splice(+d.sinkpick,1)[0];it.fromSink=true;G.holding=it;closeModal();render();return;}
 });
 
 render();
